@@ -371,21 +371,13 @@ export async function allCategoryEntries(lastModified = buildDate()): Promise<In
 
 /**
  * Pack sizes come from the "Packgröße" variants; the variant title carries the
- * size (e.g. `10 mg`). Sorted smallest first — Medusa returns them in creation
- * order, which reads as arbitrary. Titles without a leading number keep their
- * relative order at the end. Prices are deliberately left out: they change
- * between builds and the catalog is still placeholder data.
+ * size (e.g. `10 mg`). Prices are deliberately left out: they change between
+ * builds and the catalog is still placeholder data.
  */
 function packSizes(product: HttpTypes.StoreProduct): string[] {
-	const amount = (title: string) => {
-		const match = title.match(/^\s*([\d.,]+)/);
-		return match ? Number(match[1].replace(",", ".")) : Number.POSITIVE_INFINITY;
-	};
-
 	return (product.variants ?? [])
 		.map((variant) => variant.title?.trim())
-		.filter((title): title is string => Boolean(title))
-		.sort((a, b) => amount(a) - amount(b));
+		.filter((title): title is string => Boolean(title));
 }
 
 export async function productEntries(): Promise<IndexedEntry[]> {
