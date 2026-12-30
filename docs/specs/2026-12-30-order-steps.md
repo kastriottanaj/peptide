@@ -1,8 +1,7 @@
 # Spec — order steps after checkout
 
 **Date:** 2026-12-30
-**Status:** scope approved by owner 2026-12-30; built on `feat/order-steps`, not
-merged and not deployed
+**Status:** scope approved by owner 2026-12-30; implemented
 **Extends:** [2026-08-15-order-confirmation-email.md](2026-08-15-order-confirmation-email.md),
 which left shipping and status emails out
 

@@ -268,8 +268,8 @@ What it needs:
       than no email.
 - [x] ~~SPF, DKIM and DMARC records at Hostinger~~ — published, checked
       2026-12-30. DMARC only observes so far (`p=none`).
-- [ ] **`ORDER_ALERT_EMAIL` set in `/srv/peptides/.env`.** Until then nobody is
-      told about a new order or a reported transfer.
+- [x] ~~`ORDER_ALERT_EMAIL` set in `/srv/peptides/.env`~~ — 2026-12-30, the shop's
+      own mailbox. Unset, nobody is told about a new order or a reported transfer.
 - [ ] Verified end to end against production: place a test order, receive the
       mail, confirm the reference in it matches `metadata->>'bank_reference'`
       on the order.
