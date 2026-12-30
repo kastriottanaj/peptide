@@ -161,9 +161,11 @@ const SECTIONS: LegalSection[] = Object.values(S);
 	<h2 id={S.order.id}>{S.order.heading}</h2>
 	<p>
 		Zur Bearbeitung Ihrer Bestellung verarbeiten wir die von Ihnen angegebenen
-		Daten: Vor- und Nachname, E-Mail-Adresse, Rechnungs- und Lieferanschrift,
-		optional Telefonnummer, Firma und Umsatzsteuer-Identifikationsnummer sowie
-		die Angaben zu den bestellten Artikeln.
+		Daten: Firma oder Einrichtung, Vor- und Nachname, E-Mail-Adresse, Rechnungs-
+		und Lieferanschrift, optional Telefonnummer und
+		Umsatzsteuer-Identifikationsnummer sowie die Angaben zu den bestellten
+		Artikeln. Mit Ihrer Bestellung speichern wir außerdem den Zeitpunkt, zu dem
+		Sie bestätigt haben, dass Sie geschäftlich bzw. institutionell bestellen.
 	</p>
 	{
 		ORDER_EMAIL_ENABLED && (

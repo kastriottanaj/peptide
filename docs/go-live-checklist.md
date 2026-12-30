@@ -181,6 +181,8 @@ live with the same position. Design and non-goals:
       placeholders**
 - [x] ~~Required business confirmation at checkout~~ — a separate checkbox in
       `kasse.astro`, not merged into the terms box
+- [x] ~~Company name required at checkout, and the time of the confirmation saved
+      with the order~~ — 2026-12-31
 
 **The gate is what makes the text lawful, and the three parts are one change.**
 The checkout confirmation, AGB § 2 and `/widerruf/` stand or fall together: put
