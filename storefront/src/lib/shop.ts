@@ -20,7 +20,8 @@ export const ORDERS_ENABLED =
 	(import.meta.env.PUBLIC_ORDERS_ENABLED ?? "").trim().toLowerCase() === "true";
 
 /**
- * Whether the backend sends an order confirmation email.
+ * Whether the backend emails customers about their order: the confirmation, the
+ * payment received, each parcel sent.
  *
  * Same one-value-two-consumers arrangement as `ORDERS_ENABLED`: `deploy.sh`
  * derives `PUBLIC_ORDER_EMAIL_ENABLED` from the server's `ORDER_EMAIL_ENABLED`,

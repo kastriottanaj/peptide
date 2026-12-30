@@ -1,11 +1,13 @@
 /**
- * The order pages show an account that only the backend knows. Two rules are
+ * The order pages show an account that only the backend knows. Three rules are
  * pinned here:
  *
  * 1. The storefront never contains the account. A static page is readable by
  *    anyone, whether or not they have an order.
  * 2. A customer never faces payment fields without an account and without being
  *    told not to transfer yet.
+ * 3. What a copy button copies is what a banking app accepts, and there is no
+ *    button where there is nothing to copy.
  *
  * The built-output check is skipped without `dist/`, since `npm test` must not
  * require a build.
@@ -16,7 +18,12 @@ import assert from "node:assert/strict";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { showBankDetails, type BankDetails } from "./bank.ts";
+import {
+	showAmountAndReference,
+	showBankDetails,
+	showTransferReport,
+	type BankDetails,
+} from "./bank.ts";
 
 const STOREFRONT = fileURLToPath(new URL("../../", import.meta.url));
 const DIST = join(STOREFRONT, "dist");
@@ -29,54 +36,60 @@ const BANK: BankDetails = {
 	bankName: "Musterbank",
 };
 
-/** The payment block as `showBankDetails` sees it, before anything has loaded. */
+/** `PaymentDetails.astro` as `bank.ts` sees it, before anything has loaded. */
 function paymentBlock(company?: string) {
-	const part = () => ({
-		textContent: "wird geladen …",
-		hidden: true,
-		dataset: {} as Record<string, string | undefined>,
-	});
-	const parts = {
-		holder: part(),
-		iban: part(),
-		bic: part(),
-		name: part(),
-		missing: part(),
-		payee: part(),
-	};
-	parts.payee.dataset.company = company;
-
+	const parts = new Map<string, any>();
 	const root = {
-		querySelector: (selector: string) =>
-			parts[selector.replace(/^\[data-bank-|\]$/g, "") as keyof typeof parts] ?? null,
-	} as unknown as ParentNode;
+		querySelector: (selector: string) => {
+			if (!parts.has(selector)) {
+				parts.set(selector, {
+					textContent: "wird geladen …",
+					hidden: true,
+					value: "",
+					dataset: { company },
+					parentElement: { hidden: true },
+				});
+			}
+			return parts.get(selector);
+		},
+	};
 
-	return { root, parts };
+	return {
+		root: root as unknown as ParentNode,
+		part: root.querySelector,
+		/** What the customer reads. */
+		text: (key: string) => root.querySelector(`[data-pay="${key}"]`).textContent,
+		/** What the button next to it copies, or null when there is no button. */
+		copy: (key: string) => {
+			const button = root.querySelector(`[data-copy="${key}"]`);
+			return button.parentElement.hidden ? null : button.value;
+		},
+	};
 }
 
-const shown = ({ parts }: ReturnType<typeof paymentBlock>) =>
-	[parts.holder, parts.iban, parts.bic, parts.name].map((part) => part.textContent);
+const ACCOUNT = ["holder", "iban", "bic", "bank"];
 
 test("the payment block shows the account sent with the order", () => {
 	const block = paymentBlock();
 	showBankDetails(block.root, BANK);
 
-	assert.deepEqual(shown(block), [
+	assert.deepEqual(ACCOUNT.map(block.text), [
 		BANK.accountHolder,
 		BANK.iban,
 		BANK.bic,
 		BANK.bankName,
 	]);
-	assert.equal(block.parts.missing.hidden, true);
+	assert.equal(block.part("[data-bank-missing]").hidden, true);
 });
 
 test("without an account the customer is told not to transfer yet", () => {
 	const block = paymentBlock("Muster GmbH");
 	showBankDetails(block.root, null);
 
-	assert.equal(block.parts.missing.hidden, false);
-	assert.deepEqual(shown(block), ["—", "—", "—", "—"], "nothing may look like it is still loading");
-	assert.equal(block.parts.payee.hidden, true);
+	assert.equal(block.part("[data-bank-missing]").hidden, false);
+	assert.deepEqual(ACCOUNT.map(block.text), ["—", "—", "—", "—"], "nothing may look like it is still loading");
+	assert.deepEqual(["holder", "iban", "bic"].map(block.copy), [null, null, null]);
+	assert.equal(block.part("[data-bank-payee]").hidden, true);
 });
 
 test("a later lookup that succeeds withdraws the warning", () => {
@@ -84,24 +97,96 @@ test("a later lookup that succeeds withdraws the warning", () => {
 	showBankDetails(block.root, null);
 	showBankDetails(block.root, BANK);
 
-	assert.equal(block.parts.missing.hidden, true);
-	assert.equal(block.parts.iban.textContent, BANK.iban);
+	assert.equal(block.part("[data-bank-missing]").hidden, true);
+	assert.equal(block.text("iban"), BANK.iban);
 });
 
 test("the payee is explained only when it is not the company", () => {
 	const other = paymentBlock("Muster GmbH");
 	showBankDetails(other.root, BANK);
-	assert.equal(other.parts.payee.hidden, false);
-	assert.match(other.parts.payee.textContent, /nicht auf Muster GmbH/);
+	assert.equal(other.part("[data-bank-payee]").hidden, false);
+	assert.match(other.part("[data-bank-payee]").textContent, /nicht auf Muster GmbH/);
 
 	const same = paymentBlock("Muster GmbH");
 	showBankDetails(same.root, { ...BANK, accountHolder: " muster gmbh " });
-	assert.equal(same.parts.payee.hidden, true);
-	assert.equal(same.parts.payee.textContent, "");
+	assert.equal(same.part("[data-bank-payee]").hidden, true);
+	assert.equal(same.part("[data-bank-payee]").textContent, "");
 
 	const unknownCompany = paymentBlock(undefined);
 	showBankDetails(unknownCompany.root, BANK);
-	assert.equal(unknownCompany.parts.payee.hidden, true);
+	assert.equal(unknownCompany.part("[data-bank-payee]").hidden, true);
+});
+
+test("copied values are what a banking app accepts", () => {
+	const block = paymentBlock();
+	showBankDetails(block.root, BANK);
+	showAmountAndReference(block.root, { total: 1234.5, currency: "eur", reference: "PE-QK3M7P" });
+
+	assert.equal(block.copy("holder"), "Erika Mustermann");
+	assert.equal(block.copy("iban"), "DE02120300000000202051");
+	assert.equal(block.copy("bic"), "BYLADEM1001");
+	assert.match(block.text("amount"), /^1\.234,50\s€$/);
+	assert.equal(block.copy("amount"), "1234,50");
+	assert.equal(block.copy("reference"), "PE-QK3M7P");
+});
+
+test("without a reference the customer is told not to transfer yet", () => {
+	const block = paymentBlock();
+	showAmountAndReference(block.root, { total: 10, currency: "eur", reference: null });
+
+	assert.equal(block.text("reference"), "—");
+	assert.equal(block.copy("reference"), null);
+	assert.equal(block.part("[data-reference-missing]").hidden, false);
+});
+
+test("reporting a transfer replaces the button with the date", async () => {
+	const block = paymentBlock();
+	showTransferReport(block.root, null, async () => "2026-12-30T12:00:00.000Z");
+	assert.equal(block.part("[data-report-offer]").hidden, false);
+
+	await block.part("[data-report-button]").onclick();
+
+	assert.equal(block.part("[data-report-offer]").hidden, true);
+	assert.match(block.part("[data-report-note]").textContent, /gemeldet am 30\. Dezember 2026/);
+	assert.doesNotMatch(block.part("[data-pay-heading]").textContent, /Jetzt/);
+});
+
+test("a report made earlier is shown straight away", () => {
+	const block = paymentBlock();
+	showTransferReport(block.root, "2026-12-30T12:00:00.000Z", () => assert.fail("nothing to send"));
+
+	assert.equal(block.part("[data-report-offer]").hidden, true);
+	assert.match(block.part("[data-report-note]").textContent, /gemeldet am/);
+});
+
+test("a report that fails says so and can be repeated", async () => {
+	const block = paymentBlock();
+	let attempts = 0;
+	showTransferReport(block.root, null, async () => {
+		if (++attempts === 1) throw new Error("offline");
+		return "2026-12-30T12:00:00.000Z";
+	});
+	const button = block.part("[data-report-button]");
+
+	await button.onclick();
+	assert.equal(block.part("[data-report-offer]").hidden, false);
+	assert.match(block.part("[data-report-note]").textContent, /nicht gesendet/);
+
+	await button.onclick();
+	assert.equal(block.part("[data-report-offer]").hidden, true);
+});
+
+test("an impatient second click sends nothing", async () => {
+	const block = paymentBlock();
+	let attempts = 0;
+	showTransferReport(block.root, null, async () => {
+		attempts++;
+		return "2026-12-30T12:00:00.000Z";
+	});
+	const button = block.part("[data-report-button]");
+
+	await Promise.all([button.onclick(), button.onclick()]);
+	assert.equal(attempts, 1);
 });
 
 /** Every file below `dir`, as absolute paths. */

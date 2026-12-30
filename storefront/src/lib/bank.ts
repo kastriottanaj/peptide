@@ -1,5 +1,6 @@
 /**
- * How the order pages present the Banküberweisung.
+ * How the order pages present the Banküberweisung: what fills
+ * `PaymentDetails.astro`.
  *
  * The account itself is not part of the storefront: the backend sends it along
  * with an order, and this module only shows it. Nothing under `storefront/` may
@@ -10,6 +11,8 @@
 // Explicit extension: this module is loaded directly by `node --test`, which
 // does not resolve extensionless specifiers. Same reason as in `links.ts`.
 import { referenceForDisplayId } from "./bank-reference.ts";
+import { formatDate } from "./order-status.ts";
+import { formatEur } from "./pricing.ts";
 
 /** What the backend sends with an order. See `lib/order-email/config.ts` there. */
 export interface BankDetails {
@@ -19,25 +22,40 @@ export interface BankDetails {
 	bankName: string;
 }
 
-const FIELDS: Array<[selector: string, key: keyof BankDetails]> = [
-	["[data-bank-holder]", "accountHolder"],
-	["[data-bank-iban]", "iban"],
-	["[data-bank-bic]", "bic"],
-	["[data-bank-name]", "bankName"],
-];
+/**
+ * Show one detail, and offer to copy it when there is one.
+ *
+ * `copy` is what a banking app expects where that differs from what reads well.
+ */
+function showDetail(
+	root: ParentNode,
+	key: string,
+	text: string | null,
+	copy: string | null = text,
+): void {
+	const field = root.querySelector<HTMLElement>(`[data-pay="${key}"]`);
+	if (field) field.textContent = text ?? "—";
+
+	const button = root.querySelector<HTMLButtonElement>(`[data-copy="${key}"]`);
+	if (button) {
+		button.value = copy ?? "";
+		button.parentElement!.hidden = !copy;
+	}
+}
 
 /**
- * Fill the payment block of an order page.
+ * Fill in the account.
  *
  * `null` means there is no account to show, because none is configured or the
  * request failed. The block then says so and asks the customer not to transfer
  * yet: empty fields on their own would look like a page that is still loading.
  */
 export function showBankDetails(root: ParentNode, bank: BankDetails | null): void {
-	for (const [selector, key] of FIELDS) {
-		const field = root.querySelector<HTMLElement>(selector);
-		if (field) field.textContent = bank ? bank[key] : "—";
-	}
+	const { accountHolder = null, iban = null, bic = null, bankName = null } = bank ?? {};
+	showDetail(root, "holder", accountHolder);
+	showDetail(root, "iban", iban, iban && iban.replace(/\s/g, ""));
+	showDetail(root, "bic", bic);
+	showDetail(root, "bank", bankName);
 
 	const missing = root.querySelector<HTMLElement>("[data-bank-missing]");
 	if (missing) missing.hidden = Boolean(bank);
@@ -50,6 +68,67 @@ export function showBankDetails(root: ParentNode, bank: BankDetails | null): voi
 		payee.textContent = differs ? payeeExplanation(company) : "";
 		payee.hidden = !differs;
 	}
+}
+
+/**
+ * Fill in the amount and the reference.
+ *
+ * A missing reference is surfaced, never substituted: a plausible but wrong
+ * Verwendungszweck sends the customer's money somewhere we cannot reconcile it.
+ */
+export function showAmountAndReference(
+	root: ParentNode,
+	{ total, currency, reference }: { total: number; currency: string; reference: string | null },
+): void {
+	showDetail(root, "amount", formatEur(total, currency), total.toFixed(2).replace(".", ","));
+	showDetail(root, "reference", reference);
+
+	const missing = root.querySelector<HTMLElement>("[data-reference-missing]");
+	if (missing) missing.hidden = reference !== null;
+}
+
+/**
+ * Offer "Ich habe überwiesen", or say when the customer already reported it.
+ *
+ * `report` sends the report and resolves to its date. The payment details stay
+ * either way: reporting a transfer is not a payment, and a customer who clicked
+ * too early still needs them.
+ */
+export function showTransferReport(
+	root: ParentNode,
+	reportedAt: string | null,
+	report: () => Promise<string>,
+): void {
+	const heading = root.querySelector<HTMLElement>("[data-pay-heading]")!;
+	const offer = root.querySelector<HTMLElement>("[data-report-offer]")!;
+	const button = root.querySelector<HTMLButtonElement>("[data-report-button]")!;
+	const note = root.querySelector<HTMLElement>("[data-report-note]")!;
+
+	const show = (date: string | null) => {
+		heading.textContent = date ? "Angaben zur Überweisung" : "Jetzt überweisen";
+		offer.hidden = date !== null;
+		note.textContent = date ? `Überweisung gemeldet am ${formatDate(date)}. Vielen Dank.` : "";
+	};
+	show(reportedAt);
+
+	let sending = false;
+
+	// Assigned, not added: a page that fills the block again replaces the order
+	// this button reports for.
+	button.onclick = async () => {
+		if (sending) return;
+		sending = true;
+		note.textContent = "Wird gesendet …";
+
+		try {
+			show(await report());
+		} catch {
+			note.textContent =
+				"Die Meldung konnte nicht gesendet werden. Bitte versuchen Sie es erneut. " +
+				"Ihre Überweisung ist davon nicht betroffen.";
+		}
+		sending = false;
+	};
 }
 
 /**

@@ -80,3 +80,20 @@ export async function listDeliveryCountries(): Promise<DeliveryCountry[]> {
       return a.label.localeCompare(b.label, "de")
     })
 }
+
+/**
+ * Tell the shop that the customer has transferred the money. Resolves to the
+ * date of the first such report for this order.
+ */
+export async function reportTransfer(order: {
+  display_id?: number | null
+  email?: string | null
+}): Promise<string> {
+  const { transfer_reported_at } = await medusa.client.fetch<{
+    transfer_reported_at: string
+  }>("/store/order-lookup/transfer-report", {
+    method: "POST",
+    body: { orderNumber: String(order.display_id), email: order.email },
+  })
+  return transfer_reported_at
+}

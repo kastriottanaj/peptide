@@ -3,11 +3,12 @@
  * Informationspflichten nach Art. 13/14 DSGVO.
  *
  * WICHTIG: Dieser Text beschreibt bewusst nur die Verarbeitungen, die im Shop
- * tatsächlich stattfinden. Sections branch on `ANALYTICS_ENABLED` and on the
- * configured contact channels: a build without `PUBLIC_GA_MEASUREMENT_ID` loads
- * no Google script at all, and a privacy policy claiming otherwise would be
- * wrong in the direction that matters. Any further service added here needs its
- * own section and its own consent category — see `src/lib/consent.ts`.
+ * tatsächlich stattfinden. Sections branch on `ANALYTICS_ENABLED`,
+ * `ORDER_EMAIL_ENABLED` and the configured contact channels: a build without
+ * `PUBLIC_GA_MEASUREMENT_ID` loads no Google script at all, and a privacy policy
+ * claiming otherwise would be wrong in the direction that matters. Any further
+ * service added here needs its own section and its own consent category — see
+ * `src/lib/consent.ts`.
  *
  * The page stays `draft` (and therefore `noindex`) while the controller's
  * identity, the hosting processing agreement and the shipping provider are
@@ -18,6 +19,7 @@ import LegalLayout from "../layouts/LegalLayout.astro";
 import type { LegalSection } from "../layouts/LegalLayout.astro";
 import { ANALYTICS_ENABLED } from "../lib/analytics";
 import { COMPANY, CONTACT, postalAddress } from "../lib/company";
+import { ORDER_EMAIL_ENABLED } from "../lib/shop";
 
 /**
  * The storage keys named in section 3, so a reader can find and delete them.
@@ -163,6 +165,16 @@ const SECTIONS: LegalSection[] = Object.values(S);
 		optional Telefonnummer, Firma und Umsatzsteuer-Identifikationsnummer sowie
 		die Angaben zu den bestellten Artikeln.
 	</p>
+	{
+		ORDER_EMAIL_ENABLED && (
+			<p>
+				Ihre E-Mail-Adresse verwenden wir auch, um Ihnen die
+				Bestellbestätigung mit den Angaben zur Überweisung, den Eingang Ihrer
+				Zahlung und den Versand mitzuteilen. Wann diese E-Mails verschickt
+				wurden, speichern wir bei Ihrer Bestellung.
+			</p>
+		)
+	}
 	<p>
 		<strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. b DSGVO (Erfüllung des
 		Vertrags bzw. vorvertragliche Maßnahmen). Für die anschließende Aufbewahrung
@@ -186,13 +198,20 @@ const SECTIONS: LegalSection[] = Object.values(S);
 		und stellt sie uns zur Zuordnung der Zahlung bereit. Weitere Angaben zu Ihrer
 		Person übermitteln wir Wise nicht.
 	</p>
+	<p>
+		Auf der Bestätigungsseite und in der Bestellungssuche können Sie uns
+		freiwillig mitteilen, dass Sie überwiesen haben. Den Zeitpunkt dieser
+		Mitteilung speichern wir bei Ihrer Bestellung.
+	</p>
 	<p><strong>Rechtsgrundlage:</strong> Art. 6 Abs. 1 lit. b DSGVO.</p>
 
 	<h2 id={S.lookup.id}>{S.lookup.heading}</h2>
 	<p>
 		Über die Seite <a href="/bestellung/suchen/">Bestellung suchen</a> können Sie
-		Betrag und Verwendungszweck einer bereits aufgegebenen Bestellung erneut
-		abrufen. Dazu übermitteln Sie Ihre Bestellnummer bzw. den Verwendungszweck
+		eine bereits aufgegebene Bestellung erneut abrufen: Artikel, Betrag, Angaben
+		zur Überweisung sowie den Stand von Zahlung und Versand einschließlich der
+		Sendungsnummer, soweit eine vorliegt. Dazu übermitteln Sie Ihre
+		Bestellnummer bzw. den Verwendungszweck
 		zusammen mit der bei der Bestellung angegebenen E-Mail-Adresse. Beide Angaben
 		werden nur zum Abgleich mit dem vorhandenen Bestelldatensatz verwendet, nicht
 		gesondert gespeichert und nicht für andere Zwecke ausgewertet. Stimmen sie
@@ -344,8 +363,9 @@ const SECTIONS: LegalSection[] = Object.values(S);
 		</li>
 		<li>
 			die Hostinger als Anbieterin unseres E-Mail-Postfachs und als
-			Zustelldienst für unsere Antworten, weisungsgebunden im Rahmen einer
-			Auftragsverarbeitung nach Art. 28 DSGVO (siehe Abschnitt 9){" "}
+			Zustelldienst für unsere E-Mails, weisungsgebunden im Rahmen einer
+			Auftragsverarbeitung nach Art. 28 DSGVO (siehe{" "}
+			{ORDER_EMAIL_ENABLED ? "Abschnitte 5 und 9" : "Abschnitt 9"}){" "}
 			<span class="todo">
 				[Auftragsverarbeitungsvertrag mit dem E-Mail-Anbieter prüfen und die
 				vollständige Firmierung ergänzen]
