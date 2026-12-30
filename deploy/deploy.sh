@@ -121,8 +121,8 @@ fi
 log "Building Medusa  (expect 4-9 min)"
 # ---------------------------------------------------------------------------
 cd "${REPO_DIR}/backend"
-# --prefer-offline on all three installs: serve from the local npm cache and go
-# to the registry only for genuinely missing packages. registry.npmjs.org is
+# --prefer-offline on both `npm ci`: serve from the local npm cache and go to
+# the registry only for genuinely missing packages. registry.npmjs.org is
 # behind Cloudflare, which rate-limits this box by request volume, and a deploy
 # runs three installs back to back — the burst is what trips E429, not the
 # total, which is why waiting between deploys never helped. This complements the
@@ -146,9 +146,29 @@ rm -rf "${RELEASE_DIR}"
 mkdir -p "${RELEASE_DIR}"
 cp -a "${BUILD_OUTPUT}/." "${RELEASE_DIR}/"
 
-# The build output is a self-contained app with its own package.json.
+# The build output is a self-contained app with its own package.json, but its
+# lock file stays behind in the workspace. Without one npm takes the newest
+# version every range allows, and the shop runs on packages nobody tested. So
+# write the app's part of the workspace's lock file first.
 cd "${RELEASE_DIR}"
-npm install --omit=dev --prefer-offline --no-audit --no-fund
+node - "${REPO_DIR}/backend/package-lock.json" package-lock.json <<'EOF'
+const { readFileSync, writeFileSync } = require("node:fs");
+const [from, to] = process.argv.slice(2);
+const { lockfileVersion, packages: all } = JSON.parse(readFileSync(from, "utf8"));
+const packages = { "": all["apps/backend"] };
+// The app's own copies come second, so they win over the shared ones.
+for (const folder of ["", "apps/backend/"]) {
+	for (const [path, entry] of Object.entries(all)) {
+		if (path.startsWith(`${folder}node_modules/`) && !entry.link) {
+			packages[path.slice(folder.length)] = entry;
+		}
+	}
+}
+writeFileSync(to, JSON.stringify({ lockfileVersion, requires: true, packages }));
+EOF
+# No --prefer-offline: npm only looks up the few packages the workspace resolves
+# differently, and an old cached answer may not know their newest versions.
+npm install --omit=dev --no-audit --no-fund
 
 # ---------------------------------------------------------------------------
 log "Running database migrations  (expect 5-30 s)"
