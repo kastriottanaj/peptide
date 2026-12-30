@@ -64,7 +64,7 @@ import { ORDER_EMAIL_ENABLED } from "../lib/shop";
 
 	<script>
 		import { medusa, reportTransfer } from "../lib/medusa";
-		import { formatEur } from "../lib/pricing";
+		import { formatEur, goodsDiscount } from "../lib/pricing";
 		import {
 			paymentReference,
 			showAmountAndReference,
@@ -113,16 +113,14 @@ import { ORDER_EMAIL_ENABLED } from "../lib/shop";
 				set("[data-order-total]", formatEur(order.total ?? 0, currency));
 				// `subtotal` on an order includes shipping; `item_subtotal` is
 				// merchandise only, which is what "Zwischensumme" means here.
-				set(
-					"[data-order-subtotal]",
-					formatEur(order.item_subtotal ?? order.subtotal ?? 0, currency),
-				);
+				const subtotal = order.item_subtotal ?? order.subtotal ?? 0;
+				set("[data-order-subtotal]", formatEur(subtotal, currency));
 				set("[data-order-shipping]", formatEur(order.shipping_total ?? 0, currency));
 
 				// Without this row the column does not add up: "Zwischensumme" is
 				// merchandise before discount but "Gesamt" is charged after it, so
 				// a quantity discount made the page look like it overcharged.
-				const discount = order.discount_total ?? 0;
+				const discount = goodsDiscount(subtotal, order.item_total ?? subtotal);
 				const discountRow = root.querySelector<HTMLElement>("[data-order-discount-row]");
 				if (discountRow) {
 					discountRow.toggleAttribute("hidden", discount <= 0);

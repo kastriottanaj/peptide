@@ -68,7 +68,6 @@ export async function findGuestOrder(scope: MedusaContainer, body: unknown) {
       "item_subtotal",
       "item_total",
       "shipping_total",
-      "discount_total",
       "items.*",
       "items.detail.*",
       "payment_collections.*",

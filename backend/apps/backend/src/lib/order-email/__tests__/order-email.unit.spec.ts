@@ -164,7 +164,7 @@ const INPUT: OrderEmailInput = {
     { title: "Semax", variantTitle: null, quantity: 1, total: 44.9 },
   ],
   itemSubtotal: 144.7,
-  discountTotal: 0,
+  itemTotal: 144.7,
   shippingTotal: 10,
   total: 154.7,
   bank: {
@@ -211,9 +211,17 @@ describe("renderOrderEmail", () => {
   })
 
   it("shows the discount when there is one", () => {
-    const { text } = renderOrderEmail({ ...INPUT, discountTotal: 12.5 })
-    expect(text).toContain("Rabatt")
-    expect(text).toContain("12,50")
+    // 5 × 29,90 € with 7 % off leaves half a cent. The rows still have to add up.
+    const { text } = renderOrderEmail({
+      ...INPUT,
+      itemSubtotal: 149.5,
+      itemTotal: 139.035,
+      total: 149.035,
+    })
+    expect(text).toMatch(/Zwischensumme: 149,50/)
+    expect(text).toMatch(/Rabatt: − 10,46/)
+    expect(text).toMatch(/Versand: 10,00/)
+    expect(text).toMatch(/Gesamt: 149,04/)
   })
 
   it("formats money the way the storefront does", () => {

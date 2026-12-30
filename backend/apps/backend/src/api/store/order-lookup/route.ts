@@ -75,7 +75,6 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
         item_subtotal: order.item_subtotal,
         item_total: order.item_total,
         shipping_total: order.shipping_total,
-        discount_total: order.discount_total,
         total: order.total,
         items: (order.items ?? []).map((item: any) => ({
           title: item.product_title ?? item.title,

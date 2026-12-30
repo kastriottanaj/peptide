@@ -12,7 +12,7 @@
 // does not resolve extensionless specifiers. Same reason as in `links.ts`.
 import { referenceForDisplayId } from "./bank-reference.ts";
 import { formatDate } from "./order-status.ts";
-import { formatEur } from "./pricing.ts";
+import { asShown, formatEur } from "./pricing.ts";
 
 /** What the backend sends with an order. See `lib/order-email/config.ts` there. */
 export interface BankDetails {
@@ -80,7 +80,12 @@ export function showAmountAndReference(
 	root: ParentNode,
 	{ total, currency, reference }: { total: number; currency: string; reference: string | null },
 ): void {
-	showDetail(root, "amount", formatEur(total, currency), total.toFixed(2).replace(".", ","));
+	showDetail(
+		root,
+		"amount",
+		formatEur(total, currency),
+		asShown(total).toFixed(2).replace(".", ","),
+	);
 	showDetail(root, "reference", reference);
 
 	const missing = root.querySelector<HTMLElement>("[data-reference-missing]");

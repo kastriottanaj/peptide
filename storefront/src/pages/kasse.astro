@@ -160,7 +160,7 @@ const countries = ORDERS_ENABLED ? await listDeliveryCountries() : [];
 			chooseShippingOption,
 			completeOrder,
 		} from "../lib/cart";
-		import { formatEur } from "../lib/pricing";
+		import { formatEur, goodsDiscount } from "../lib/pricing";
 		import { el, summaryLine } from "../lib/dom";
 
 		const loading = document.querySelector<HTMLElement>("[data-checkout-loading]");
@@ -236,16 +236,19 @@ const countries = ORDERS_ENABLED ? await listDeliveryCountries() : [];
 
 				// item_subtotal is merchandise only; `subtotal` folds in shipping
 				// once a shipping method is set.
-				set(
-					"[data-sum-subtotal]",
-					formatEur(cart.item_subtotal ?? cart.subtotal ?? 0, currency),
-				);
+				const subtotal = cart.item_subtotal ?? cart.subtotal ?? 0;
+				set("[data-sum-subtotal]", formatEur(subtotal, currency));
 				set("[data-sum-total]", formatEur(cart.total ?? 0, currency));
 
-				const shipping = cart.shipping_total ?? 0;
-				set("[data-sum-shipping]", shipping > 0 ? formatEur(shipping, currency) : "—");
+				// A dash means not known yet, 0,00 € means free.
+				set(
+					"[data-sum-shipping]",
+					cart.shipping_methods?.length
+						? formatEur(cart.shipping_total ?? 0, currency)
+						: "—",
+				);
 
-				const discount = cart.discount_total ?? 0;
+				const discount = goodsDiscount(subtotal, cart.item_total ?? subtotal);
 				const discountRow = form.querySelector<HTMLElement>("[data-sum-discount-row]");
 				if (discountRow) {
 					discountRow.toggleAttribute("hidden", discount <= 0);
@@ -564,7 +567,8 @@ const countries = ORDERS_ENABLED ? await listDeliveryCountries() : [];
 			display: grid;
 			gap: 0.5rem;
 		}
-		.shipping__option {
+		/* Built by the script, like the lines of the summary below. */
+		.shipping :global(.shipping__option) {
 			display: flex;
 			align-items: center;
 			gap: 0.6rem;
@@ -576,11 +580,11 @@ const countries = ORDERS_ENABLED ? await listDeliveryCountries() : [];
 			font-weight: 600;
 			color: var(--c-ink);
 		}
-		.shipping__option:has(input:checked) {
+		.shipping :global(.shipping__option:has(input:checked)) {
 			border-color: var(--c-green);
 			background: var(--c-mint);
 		}
-		.shipping__price {
+		.shipping :global(.shipping__price) {
 			margin-left: auto;
 			font-weight: 700;
 		}
@@ -596,7 +600,8 @@ const countries = ORDERS_ENABLED ? await listDeliveryCountries() : [];
 			margin-top: 0.2rem;
 			accent-color: var(--c-green);
 		}
-		.muted {
+		.muted,
+		.shipping :global(.muted) {
 			font-size: 0.8rem;
 			color: var(--c-muted);
 			margin: 0.5rem 0 0;

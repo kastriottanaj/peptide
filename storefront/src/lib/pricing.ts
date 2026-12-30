@@ -105,3 +105,29 @@ export function formatEur(amount: number, currency = "EUR"): string {
 		currency: currency.toUpperCase(),
 	}).format(amount);
 }
+
+const CENTS = new Intl.NumberFormat("en-US", {
+	maximumFractionDigits: 2,
+	useGrouping: false,
+});
+
+/**
+ * An amount in the cents `formatEur` shows.
+ *
+ * A percentage discount can leave half a cent, and `toFixed()` rounds some of
+ * those the other way: 139.035 is shown as 139,04 but would become 139.03.
+ */
+export function asShown(amount: number): number {
+	return Number(CENTS.format(amount));
+}
+
+/**
+ * What was taken off the goods, for the discount row of a summary.
+ *
+ * Not Medusa's `discount_total`, which also counts waived shipping: from 100 €
+ * on, that showed 10 € more than the customer had saved on the goods. Taken from
+ * the shown amounts, so that the rows add up to the cent.
+ */
+export function goodsDiscount(subtotal: number, afterDiscount: number): number {
+	return asShown(subtotal) - asShown(afterDiscount);
+}

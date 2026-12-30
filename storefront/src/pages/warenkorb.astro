@@ -71,6 +71,7 @@ import { ORDERS_ENABLED } from "../lib/shop";
 		import { getCart, updateLine, removeLine } from "../lib/cart";
 		import {
 			formatEur,
+			goodsDiscount,
 			bestLineDiscountRate,
 			nextQuantityTier,
 			FREE_SHIPPING_THRESHOLD_EUR,
@@ -155,15 +156,17 @@ import { ORDERS_ENABLED } from "../lib/shop";
 				// promotion uses in Medusa. Using item_subtotal here would let the
 				// hint promise free shipping the order then charges for.
 				const merchandiseAfterDiscount = cart.item_total ?? subtotal;
-				const discountTotal = cart.discount_total ?? 0;
+				const discount = goodsDiscount(subtotal, merchandiseAfterDiscount);
 				if (subtotalEl) subtotalEl.textContent = formatEur(subtotal, currency);
-				if (totalEl) totalEl.textContent = formatEur(cart.total ?? subtotal, currency);
+				// Not `cart.total`: after a visit to the checkout that includes
+				// shipping, which this page says is added there.
+				if (totalEl) totalEl.textContent = formatEur(merchandiseAfterDiscount, currency);
 
 				const discountRow = root.querySelector<HTMLElement>("[data-cart-discount-row]");
 				const discountEl = root.querySelector<HTMLElement>("[data-cart-discount]");
 				if (discountRow && discountEl) {
-					discountRow.toggleAttribute("hidden", discountTotal <= 0);
-					discountEl.textContent = `− ${formatEur(discountTotal, currency)}`;
+					discountRow.toggleAttribute("hidden", discount <= 0);
+					discountEl.textContent = `− ${formatEur(discount, currency)}`;
 				}
 
 				// Display-only nudges; Medusa stays authoritative for what is charged.
