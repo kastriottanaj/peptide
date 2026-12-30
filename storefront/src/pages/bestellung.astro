@@ -1,16 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
-import {
-	BANK_DETAILS,
-	bankDetailsArePlaceholder,
-	payeeDiffersFromCompany,
-	payeeExplanation,
-} from "../lib/bank";
 import { COMPANY } from "../lib/company";
 import { ORDER_EMAIL_ENABLED } from "../lib/shop";
-
-const placeholderBank = bankDetailsArePlaceholder();
-const payeeNeedsExplaining = payeeDiffersFromCompany(COMPANY.name);
 ---
 
 <BaseLayout
@@ -47,25 +38,20 @@ const payeeNeedsExplaining = payeeDiffersFromCompany(COMPANY.name);
 			<section class="pay">
 				<h2>Jetzt überweisen</h2>
 
-				{/* States what `bankDetailsArePlaceholder()` establishes and nothing
-				    more. It used to add that the account "wird derzeit eröffnet" — a
-				    business status the check does not prove — and to promise the final
-				    details by email, which no system can send: there is no mail
-				    transport at all (docs/go-live-checklist.md §6). */}
-				{
-					placeholderBank && (
-						<p class="pay__warning">
-							<strong>Hinweis:</strong> Die unten gezeigten Bankdaten sind
-							Platzhalter — bitte noch nicht überweisen.
-						</p>
-					)
-				}
+				{/* States that the account cannot be shown and nothing about why: the
+				    page cannot tell an unconfigured account from a failed request. */}
+				<p class="pay__warning" role="alert" data-bank-missing hidden>
+					<strong>Bitte noch nicht überweisen.</strong> Die Bankverbindung kann
+					gerade nicht angezeigt werden. Bitte laden Sie die Seite neu. Fehlt sie
+					weiterhin, kontaktieren Sie bitte
+					den <a href="/contact/">Support</a>.
+				</p>
 
 				<dl class="pay__grid">
-					<div><dt>Empfänger</dt><dd>{BANK_DETAILS.accountHolder}</dd></div>
-					<div><dt>IBAN</dt><dd>{BANK_DETAILS.iban}</dd></div>
-					<div><dt>BIC</dt><dd>{BANK_DETAILS.bic}</dd></div>
-					<div><dt>Bank</dt><dd>{BANK_DETAILS.bankName}</dd></div>
+					<div><dt>Empfänger</dt><dd data-bank-holder>wird geladen …</dd></div>
+					<div><dt>IBAN</dt><dd data-bank-iban>wird geladen …</dd></div>
+					<div><dt>BIC</dt><dd data-bank-bic>wird geladen …</dd></div>
+					<div><dt>Bank</dt><dd data-bank-name>wird geladen …</dd></div>
 					<div><dt>Betrag</dt><dd data-order-total></dd></div>
 					<div class="pay__reference">
 						<dt>Verwendungszweck</dt>
@@ -73,11 +59,7 @@ const payeeNeedsExplaining = payeeDiffersFromCompany(COMPANY.name);
 					</div>
 				</dl>
 
-				{
-					payeeNeedsExplaining && (
-						<p class="pay__payee">{payeeExplanation(COMPANY.name!)}</p>
-					)
-				}
+				<p class="pay__payee" data-bank-payee data-company={COMPANY.name} hidden></p>
 
 				<p class="pay__warning" data-reference-missing hidden>
 					<strong>Bitte noch nicht überweisen.</strong> Der Verwendungszweck zu
@@ -114,7 +96,7 @@ const payeeNeedsExplaining = payeeDiffersFromCompany(COMPANY.name);
 	<script>
 		import { medusa } from "../lib/medusa";
 		import { formatEur } from "../lib/pricing";
-		import { paymentReference } from "../lib/bank";
+		import { paymentReference, showBankDetails, type BankDetails } from "../lib/bank";
 		import { summaryLine } from "../lib/dom";
 
 		const root = document.querySelector<HTMLElement>("[data-order-root]");
@@ -210,6 +192,13 @@ const payeeNeedsExplaining = payeeDiffersFromCompany(COMPANY.name);
 						/* fall through to the fetch */
 					}
 				}
+
+				medusa.client
+					.fetch<{ bank: BankDetails | null }>(
+						`/store/orders/${encodeURIComponent(orderId)}/bank-details`,
+					)
+					.then(({ bank }) => showBankDetails(root, bank))
+					.catch(() => showBankDetails(root, null));
 
 				// `+metadata` is required: the order endpoint omits metadata otherwise.
 				medusa.store.order

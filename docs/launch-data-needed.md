@@ -151,9 +151,8 @@ account replaces them, and even then keep the IBAN out of this file.
 | `PUBLIC_BANK_BIC` | set — interim |
 | `PUBLIC_BANK_NAME` | set — interim |
 
-**How to apply:** set them in `/srv/peptides/.env` on the server, then redeploy —
-they are baked into the static build, so a redeploy is required, not just a
-restart.
+**How to apply:** set them in `/srv/peptides/.env` on the server, then redeploy.
+The backend reads them when it starts and sends them with each order.
 
 ```bash
 ssh root@2.28.21.11

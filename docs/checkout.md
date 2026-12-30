@@ -59,7 +59,7 @@ Two things follow for anyone touching this:
   holder becomes the business account.
 
 The four values live in `/srv/peptides/.env` on the server and
-`storefront/.env` locally:
+`backend/apps/backend/.env` locally:
 
 ```dotenv
 PUBLIC_BANK_ACCOUNT_HOLDER=   # exactly as registered with the bank
@@ -68,12 +68,18 @@ PUBLIC_BANK_BIC=
 PUBLIC_BANK_NAME=
 ```
 
-No code change is needed. `src/lib/bank.ts` detects that all four are real,
-`bankDetailsArePlaceholder()` returns false, and the warning disappears by
-itself. Rebuild the storefront afterwards — the values are baked in at build
-time, so editing `.env` alone changes nothing that a visitor sees.
+No code change is needed. The backend reads the values and sends them with an
+order: `GET /store/orders/:id/bank-details` for the confirmation page,
+`POST /store/order-lookup` for the lookup page, and the confirmation email. While
+one of the four is missing it sends no account at all, and both pages ask the
+customer not to transfer yet.
 
-`storefront/.env` is git-ignored. The IBAN must never be committed.
+A change takes effect when the backend restarts, which every deploy does. The
+storefront build must not read the values, despite their `PUBLIC_` prefix: only a
+customer with an order needs them. `src/lib/bank.test.ts` checks both the source
+and the built pages for that.
+
+Both `.env` files are git-ignored. The IBAN must never be committed.
 
 **Verify after changing them:** place a test order and confirm the confirmation
 page shows the real holder, IBAN, BIC and bank, with no orange warning, and that
@@ -109,7 +115,7 @@ pieces are plain `<script>` islands.
 |---|---|
 | `src/lib/cart.ts` | Cart + checkout calls; dispatches `cart:updated` |
 | `src/lib/pricing.ts` | Discount tiers and shipping thresholds, **display only** |
-| `src/lib/bank.ts` | Bank details from env; payment-reference fallback |
+| `src/lib/bank.ts` | Shows the bank details sent with an order; payment-reference fallback |
 | `src/components/AddToCart.astro` | Pack size, quantity, add button |
 | `src/pages/warenkorb.astro` | Cart page |
 | `src/pages/kasse.astro` | Single-page checkout |
@@ -120,6 +126,8 @@ pieces are plain `<script>` islands.
 | File | Role |
 |---|---|
 | `src/subscribers/order-bank-reference.ts` | Assigns the `PE-` reference on `order.placed` |
+| `src/api/store/orders/[id]/bank-details/route.ts` | Bank details for one order |
+| `src/api/store/order-lookup/route.ts` | Order and bank details by order number + email |
 | `src/scripts/seed-commerce-rules.ts` | Creates the quantity-discount promotions |
 | `src/scripts/seed-shipping.ts` | Shipping zones, rates and the free-shipping promotion |
 

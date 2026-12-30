@@ -55,9 +55,9 @@ const BANNED_CLAIMS: Array<[label: string, pattern: RegExp]> = [
 		/(liefer|versand|zustell)\w*garantie|garantierte?\s+(lieferung|zustellung|lieferzeit)/i,
 	],
 	[
-		// Covers the bank-details warning too: `bankDetailsArePlaceholder()`
-		// proves the details are placeholders, not that an account is being
-		// opened — the same inference `ORDERS_ENABLED` could not support.
+		// Covers the bank-details warning too: having no account to show proves
+		// exactly that, not that one is being opened — the same inference
+		// `ORDERS_ENABLED` could not support.
 		"a being-set-up business status",
 		/(shop|unternehmen|kontaktwege|gesch[äa]ftskonto|konto|postfach)\b[^.]{0,40}\b(wird|werden)\s+(gerade\s+|derzeit\s+)?(eingerichtet|er[öo]ffnet|angelegt)/i,
 	],

@@ -25,6 +25,11 @@
 
 set -euo pipefail
 
+# The web server reads the published pages as its own user, so they must be
+# world-readable. Set here because the caller's umask is inherited: with 077 the
+# build succeeds, the deploy finishes, and every page answers 403 (2026-12-30).
+umask 022
+
 APP_DIR=/srv/peptides
 REPO_DIR="${APP_DIR}/repo"
 ENV_FILE="${APP_DIR}/.env"
@@ -214,10 +219,6 @@ else
 		PUBLIC_SITE_URL=${PUBLIC_SITE_URL}
 		PUBLIC_MEDUSA_BACKEND_URL=${PUBLIC_MEDUSA_BACKEND_URL}
 		PUBLIC_MEDUSA_PUBLISHABLE_KEY=${PUBLIC_MEDUSA_PUBLISHABLE_KEY}
-		PUBLIC_BANK_ACCOUNT_HOLDER=${PUBLIC_BANK_ACCOUNT_HOLDER:-}
-		PUBLIC_BANK_IBAN=${PUBLIC_BANK_IBAN:-}
-		PUBLIC_BANK_BIC=${PUBLIC_BANK_BIC:-}
-		PUBLIC_BANK_NAME=${PUBLIC_BANK_NAME:-}
 		PUBLIC_GA_MEASUREMENT_ID=${PUBLIC_GA_MEASUREMENT_ID:-}
 		PUBLIC_GOOGLE_SITE_VERIFICATION=${PUBLIC_GOOGLE_SITE_VERIFICATION:-}
 		INDEXNOW_KEY=${INDEXNOW_KEY:-}
