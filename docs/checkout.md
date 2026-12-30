@@ -94,13 +94,50 @@ the amount matches the order total exactly.
 | 1. Pick pack size | `/produkte/<handle>` | Radio per variant, quantity stepper, add to cart |
 | 2. Review | `/warenkorb` | Change quantity, remove lines, see the earned quantity discount |
 | 3. Checkout | `/kasse` | Contact, address, optional discount code, shipping, mandatory legal confirmation |
-| 4. Confirmation | `/bestellung?id=…` | Order number, bank details, amount, **payment reference** |
-| 5. Transfer | customer's bank | Customer transfers, quoting the reference |
-| — Lost the page? | `/bestellung/suchen` | Order number + email returns the reference and amount |
-| 6. Reconcile | Medusa admin `/app` | Staff match the incoming transfer and mark the order paid |
+| 4. Confirmation | `/bestellung?id=…` | Order number, bank details, amount, **payment reference**, each with a copy button |
+| 5. Transfer | customer's bank | Customer transfers, quoting the reference, and may click "Ich habe überwiesen" |
+| — Lost the page? | `/bestellung/suchen` | Order number + email returns the same details and the order status |
+| 6. Reconcile | Medusa admin `/app` | Staff match the incoming transfer and **capture the payment** |
+| 7. Ship | Medusa admin `/app` | Staff fulfill the items, then **mark the parcel as shipped** |
 
-Step 6 is manual and deliberate — same as the source project. Nothing ships
-before the money arrives.
+Steps 6 and 7 are manual and deliberate — same as the source project. Nothing
+ships before the money arrives.
+
+## What the owner does, and what the customer is told
+
+Every email hangs on something that is done anyway. Design and reasoning:
+[specs/2026-12-30-order-steps.md](specs/2026-12-30-order-steps.md).
+
+| Event | Email to | Says | Switch |
+|---|---|---|---|
+| Order placed | customer | Items, totals, bank details, payment reference | `ORDER_EMAIL_ENABLED` |
+| Order placed | owner | Order number, total, reference, link to the admin | `ORDER_ALERT_EMAIL` |
+| "Ich habe überwiesen" clicked | owner | The same, and that this is not a payment yet | `ORDER_ALERT_EMAIL` |
+| "Capture payment" clicked | customer | The money has arrived | `ORDER_EMAIL_ENABLED` |
+| "Mark as shipped" saved | customer | What is in the parcel, and its tracking data | `ORDER_EMAIL_ENABLED` |
+
+- **Capturing a payment emails the customer.** The admin offers no way to
+  capture silently, so capture only what has reached the bank account. Capturing
+  a part of the amount sends nothing.
+- **The shipping email belongs to "Mark as shipped".** "Create fulfillment" sends
+  nothing, and neither does "Mark as delivered" on its own. With "Send
+  notification" switched off in the shipping form, nothing is sent either. Enter
+  the tracking number in that form: the email goes out once, when it is saved.
+- **"Ich habe überwiesen" changes nothing but a note on the order**,
+  `transfer_reported_at` in its metadata. The payment stays open until it is
+  captured.
+- **Both order pages follow the admin.** Once the payment is captured they stop
+  showing the bank details and show the payment and shipping status instead.
+- **A failed email is not repeated.** The backend log says which one and why:
+  look for `not sent`. A sent one leaves its time in the metadata:
+  `confirmation_email_sent_at` and `payment_email_sent_at` on the order,
+  `shipping_email_sent_at` on the fulfillment.
+
+`ORDER_ALERT_EMAIL` is one address; unset means no alerts. An alert carries no
+customer data, only the order number, the amount and the reference. All emails
+use the `INBOX_SMTP_*` mailbox, so nothing is sent while `INBOX_SMTP_ENABLED` is
+off. A changed setting takes effect with the next deploy, which restarts the
+backend.
 
 ## How it is built
 
@@ -115,11 +152,15 @@ pieces are plain `<script>` islands.
 |---|---|
 | `src/lib/cart.ts` | Cart + checkout calls; dispatches `cart:updated` |
 | `src/lib/pricing.ts` | Discount tiers and shipping thresholds, **display only** |
-| `src/lib/bank.ts` | Shows the bank details sent with an order; payment-reference fallback |
+| `src/lib/bank.ts` | Shows the bank details sent with an order; payment-reference fallback; reports a transfer |
+| `src/lib/order-status.ts` | Payment and shipping status in German; tracking links |
+| `src/components/PaymentDetails.astro` | Payment details with copy buttons, for both order pages |
+| `src/components/OrderStatus.astro` | Payment and shipping status, for both order pages |
 | `src/components/AddToCart.astro` | Pack size, quantity, add button |
 | `src/pages/warenkorb.astro` | Cart page |
 | `src/pages/kasse.astro` | Single-page checkout |
 | `src/pages/bestellung.astro` | Order confirmation |
+| `src/pages/bestellung/suchen.astro` | Order lookup |
 
 **Backend**
 
@@ -127,7 +168,13 @@ pieces are plain `<script>` islands.
 |---|---|
 | `src/subscribers/order-bank-reference.ts` | Assigns the `PE-` reference on `order.placed` |
 | `src/api/store/orders/[id]/bank-details/route.ts` | Bank details for one order |
-| `src/api/store/order-lookup/route.ts` | Order and bank details by order number + email |
+| `src/api/store/order-lookup/route.ts` | Order, status and bank details by order number + email |
+| `src/api/store/order-lookup/transfer-report/route.ts` | Records "Ich habe überwiesen" |
+| `src/subscribers/order-confirmation-email.ts` | Confirmation to the customer |
+| `src/subscribers/payment-received-email.ts` | "Payment received" to the customer |
+| `src/subscribers/shipping-email.ts` | One email per parcel to the customer |
+| `src/subscribers/order-alert.ts` | Alerts to the owner |
+| `src/lib/order-email/` | The texts, the settings and the sending of all of them |
 | `src/scripts/seed-commerce-rules.ts` | Creates the quantity-discount promotions |
 | `src/scripts/seed-shipping.ts` | Shipping zones, rates and the free-shipping promotion |
 
@@ -185,12 +232,10 @@ The threshold rule uses `item_total` (merchandise after discount). Not
 
 1. **The account is an interim personal one** — see above. Not a blocker for
    taking a payment; it is one for looking like a business that can be paid.
-2. **The confirmation email may land in spam.** Built 2026-08-15 — an
-   `order.placed` subscriber sends the order number, lines, totals, bank details
-   and the payment reference, gated on `ORDER_EMAIL_ENABLED`. What is still
-   missing is SPF, DKIM and DMARC at Hostinger, and without them a
-   bank-transfer instruction is exactly the shape of message a filter distrusts.
-   See [specs/2026-08-15-order-confirmation-email.md](specs/2026-08-15-order-confirmation-email.md).
+2. **Nobody has checked where the order emails land.** SPF, DKIM and DMARC are
+   published (checked 2026-12-30), but a bank-transfer instruction is still
+   exactly the shape of message a filter distrusts. Place a test order with an
+   address at each of the large providers and look in the spam folder.
 3. **Legal pages need real company data.** `/impressum`, `/datenschutz`, `/agb`
    and `/widerruf` exist and are linked from the mandatory consent checkbox, but
    render company details as visible placeholders and stay `noindex` until

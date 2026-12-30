@@ -5,9 +5,7 @@ Monorepo for the peptides project.
 > **⚠️ Ordering is paused** (2026-12-30) until the business bank account is in
 > place. The shop took orders from 2026-08-15, by explicit decision and with
 > several blockers still open — most sharply that
-> **every purity value, COA status and price in the catalog is fabricated**,
-> and that no order confirmation email exists, so a customer receives nothing
-> in writing after paying.
+> **every purity value, COA status and price in the catalog is fabricated**.
 >
 > Payment is direct bank transfer into an **interim personal Wise account**
 > (`PUBLIC_BANK_*` in `.env`, never committed), not the business account; the
@@ -94,6 +92,12 @@ cp backend/apps/backend/.env.template backend/apps/backend/.env
 ```
 
 Then set at least `DATABASE_URL` (Postgres) in that file.
+
+**Order emails are off by default.** `ORDER_EMAIL_ENABLED=true` lets the backend
+write to customers about their order: confirmation, payment received, parcel
+shipped. `ORDER_ALERT_EMAIL` is the address that hears about new orders and
+reported transfers. Both need the `INBOX_SMTP_*` mailbox. See
+[docs/checkout.md](docs/checkout.md).
 
 `JWT_SECRET` and `COOKIE_SECRET` sign admin and customer sessions, and the template
 ships them **blank** on purpose: whoever knows them can mint a valid admin session, so

@@ -266,12 +266,11 @@ removed on 2026-07-29 and ordering was opened on 2026-08-15, both by explicit
 decision ahead of the blockers in
 [docs/go-live-checklist.md](docs/go-live-checklist.md). Ordering was paused
 again on 2026-12-30 until the business bank account is in place. Most blockers
-are still open: the
-legal pages still render `[Platzhalter]` company data, there is no order
-confirmation email, and **catalog purity values and COA statuses are
-fabricated** — that last one now ships to paying customers, so treat the catalog
-as customer-facing claims rather than demo data. Bank details are configured
-with an **interim personal Wise account** rather than the business account.
+are still open: the legal pages still render `[Platzhalter]` company data, and
+**catalog purity values and COA statuses are fabricated** — that last one now
+ships to paying customers, so treat the catalog as customer-facing claims rather
+than demo data. Bank details are configured with an **interim personal Wise
+account** rather than the business account.
 
 Three consequences for any change you make here:
 
