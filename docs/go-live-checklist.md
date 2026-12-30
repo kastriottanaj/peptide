@@ -290,11 +290,9 @@ closed tab is no longer a dead end. That reduces the damage but does not remove
 the requirement — a customer who never receives anything in writing has no
 prompt to pay at all, and no record for their own accounts.
 
-- [ ] **Rate-limit `/store/order-lookup` before it is publicly reachable.**
-      It is an unauthenticated endpoint taking an order number and an email.
-      The same goes for `/store/order-lookup/transfer-report` below it.
-      The generic error prevents probing for *which* half was wrong, but nothing
-      stops volume. Put Cloudflare (or equivalent) in front of it at deploy time.
+- [x] ~~Rate-limit `/store/order-lookup`~~ — 2026-12-30. One client gets 20 answers
+      in ten minutes, counted together with `/store/order-lookup/transfer-report`.
+      Checked on the live shop, also with a faked client address.
 
 ## 7. Technical items not blocked on the business
 
@@ -358,7 +356,7 @@ These can be done at any time:
 - [x] ~~Automated database backups~~ — nightly since 2026-12-30, kept for 30 days.
       See "Backups" in [deploy.md](deploy.md).
 - [ ] Monitoring / uptime alerting. Nothing currently reports that the box is
-      down, or that a nightly backup failed.
+      down. A failed nightly backup is reported by email since 2026-12-30.
 
 ## 8. Unsupported public claims — removed 2026-08-01
 
