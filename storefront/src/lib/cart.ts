@@ -134,7 +134,7 @@ export async function refresh(): Promise<Cart | null> {
 export type CheckoutAddress = {
 	first_name: string;
 	last_name: string;
-	company?: string;
+	company: string;
 	address_1: string;
 	postal_code: string;
 	city: string;
@@ -142,25 +142,33 @@ export type CheckoutAddress = {
 	phone?: string;
 };
 
+/**
+ * What the checkout asks for and Medusa has no field for. Kept as metadata, which
+ * completing the cart copies to the order, where the admin shows it.
+ */
+export type CheckoutNotes = {
+	/** For invoicing. Empty when the customer gave none. */
+	vat_id: string;
+	/** When the customer confirmed that they are not a consumer. */
+	business_confirmed_at: string;
+};
+
 /** Store contact details and address. Billing mirrors shipping, as in the template. */
 export async function setCustomerDetails(
 	email: string,
 	address: CheckoutAddress,
-	/** Optional USt-IdNr., carried to the order for invoicing. */
-	vatId?: string,
+	notes: CheckoutNotes,
 ): Promise<Cart> {
-	const current = await getOrCreateCart();
+	const { id } = await getOrCreateCart();
 	const { cart } = await medusa.store.cart.update(
-		current.id,
+		id,
 		{
 			email,
 			shipping_address: address,
 			billing_address: address,
-			// Medusa has no first-class VAT-id field on a cart, and the checkout
-			// asks for one, so it rides along in metadata — which carries over to
-			// the order and is visible in the admin. Without this the customer
-			// fills the field in and it is silently discarded.
-			...(vatId ? { metadata: { ...(current.metadata ?? {}), vat_id: vatId } } : {}),
+			// Medusa merges this into the cart's metadata and drops a key whose value
+			// is empty, so a VAT id the customer removed again does not stay behind.
+			metadata: notes,
 		},
 		{ fields: CART_FIELDS },
 	);

@@ -47,6 +47,21 @@ const countries = ORDERS_ENABLED ? await listDeliveryCountries() : [];
 		<div class="checkout__main">
 			<section class="card">
 				<h2>Kontakt</h2>
+				{/* Required because the shop sells to businesses only: an optional field
+				    would say that it does not matter who is buying. */}
+				<label>
+					Firma oder Einrichtung *
+					<input
+						name="company"
+						required
+						autocomplete="organization"
+						aria-describedby="company-hint"
+					/>
+				</label>
+				<p class="hint" id="company-hint">
+					Wir beliefern nur Unternehmen, Labore und Einrichtungen. Kein Firmenname?
+					Dann geben Sie bitte Ihre Berufs- oder Geschäftsbezeichnung an.
+				</p>
 				<div class="grid2">
 					<label>Vorname *<input name="first_name" required autocomplete="given-name" /></label>
 					<label>Nachname *<input name="last_name" required autocomplete="family-name" /></label>
@@ -54,9 +69,8 @@ const countries = ORDERS_ENABLED ? await listDeliveryCountries() : [];
 				<label>E-Mail *<input name="email" type="email" required autocomplete="email" /></label>
 				<div class="grid2">
 					<label>Telefon<input name="phone" type="tel" autocomplete="tel" /></label>
-					<label>Firma<input name="company" autocomplete="organization" /></label>
+					<label>USt-IdNr.<input name="vat_id" /></label>
 				</div>
-				<label>USt-IdNr.<input name="vat_id" /></label>
 			</section>
 
 			<section class="card">
@@ -385,6 +399,11 @@ const countries = ORDERS_ENABLED ? await listDeliveryCountries() : [];
 				event.preventDefault();
 				showError("");
 
+				// To `required`, a field that holds only spaces is filled in.
+				form
+					.querySelectorAll<HTMLInputElement>('input[required]:not([type="checkbox"])')
+					.forEach((input) => (input.value = input.value.trim()));
+
 				if (!form.reportValidity()) return;
 
 				const data = new FormData(form);
@@ -444,7 +463,11 @@ const countries = ORDERS_ENABLED ? await listDeliveryCountries() : [];
 							country_code: value("country_code"),
 							phone: value("phone"),
 						},
-						value("vat_id"),
+						{
+							vat_id: value("vat_id"),
+							// Confirmed above, or the order would have been refused.
+							business_confirmed_at: new Date().toISOString(),
+						},
 					);
 
 					// Shipping is already bound to the cart and reflected in the total
@@ -599,6 +622,11 @@ const countries = ORDERS_ENABLED ? await listDeliveryCountries() : [];
 		.confirm input {
 			margin-top: 0.2rem;
 			accent-color: var(--c-green);
+		}
+		.hint {
+			margin: -0.5rem 0 0.95rem;
+			font-size: 0.8rem;
+			color: var(--c-muted);
 		}
 		.muted,
 		.shipping :global(.muted) {

@@ -533,8 +533,9 @@ export function averageOrderValueTrend(
  *
  * The storefront does not currently persist one — there is no UTM capture, no
  * landing-page field and no referrer on the cart or the order (verified against
- * `storefront/src/lib/cart.ts`, which writes only `vat_id`, and the
- * `order.placed` subscriber, which writes only `bank_reference`). This function
+ * `storefront/src/lib/cart.ts`, which writes only `vat_id` and
+ * `business_confirmed_at`, and the `order.placed` subscriber, which writes only
+ * `bank_reference`). This function
  * still *looks*, on the well-known metadata keys, so that the day attribution
  * is added the dashboard starts reporting it without another change here.
  */

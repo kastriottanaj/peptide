@@ -204,6 +204,12 @@ cd backend/apps/backend
 npx medusa exec ./src/scripts/seed-commerce-rules.ts
 ```
 
+**Businesses only** — the checkout refuses an order without a company or
+institution name and without the business confirmation. An order in the admin shows
+the name under "Customer" and the time of the confirmation under "Metadata", as
+`business_confirmed_at`. Background:
+[specs/2026-08-15-b2b-only.md](specs/2026-08-15-b2b-only.md).
+
 **Payment reference** — `PE-XXXXXX`, six characters from
 `ABCDEFGHJKMNPQRSTUVWXYZ23456789`. `I`, `L`, `O`, `0` and `1` are deliberately
 absent: the customer types this into their banking app by hand and those are the

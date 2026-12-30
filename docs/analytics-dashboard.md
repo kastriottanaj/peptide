@@ -38,8 +38,9 @@ reason is worth stating plainly because it will be proposed again.
 Joining a GA4 channel to a Medusa order requires knowing which channel each
 order came from. **This storefront records nothing of the sort.** There is no
 UTM capture, no landing-page field and no referrer stored on the cart or the
-order: `storefront/src/lib/cart.ts` writes only `vat_id`, and the `order.placed`
-subscriber writes only `bank_reference`. The only join available would be "GA4
+order: `storefront/src/lib/cart.ts` writes only `vat_id` and
+`business_confirmed_at`, and the `order.placed` subscriber writes only
+`bank_reference`. The only join available would be "GA4
 says 40% of sessions were organic, so 40% of orders were", which is an
 assumption with a percent sign after it, not a measurement.
 
