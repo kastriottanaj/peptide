@@ -19,6 +19,8 @@
  * - **Tested goods.** The bar above every page read "Analytisch geprüfte
  *   Forschungspeptide". It sits outside `<main>`, so only the source scan below
  *   sees it.
+ * - **A legal review.** The returns page relied on the shop's "juristisch
+ *   geprüften Bedingungen" while the terms say that they are not reviewed yet.
  *
  * `trust-pages.test.ts` pins the same rule for the four trust pages. This file
  * is deliberately broader: it scans **every** built page plus the text routes,
@@ -82,6 +84,12 @@ const BANNED_CLAIMS: Array<[label: string, pattern: RegExp]> = [
 		/(analytisch|labor|unabhängig)[\s-]*(geprüft|getestet)e[nrsm]?\s+\w*(peptid|produkt|ware|qualität)/i,
 	],
 	[
+		// The claim is "geprüfte Bedingungen". The banner on the legal pages says
+		// "wurde nicht juristisch geprüft", which is the correct opposite.
+		"a legal review that has not happened",
+		/(juristisch|rechtlich|anwaltlich)\s+geprüfte[nrsm]?\b/i,
+	],
+	[
 		// Only an affirmative offer counts. The Datenschutz page says "Ein
 		// Kontaktformular setzen wir nicht ein", which is the correct statement
 		// of its absence and must not trip this.
@@ -139,6 +147,7 @@ test("REGRESSION: the exact strings that shipped are gone from source", () => {
 		"Der Shop wird gerade eingerichtet",
 		"mit dokumentierter Reinheit",
 		"Analytisch geprüfte Forschungspeptide",
+		"juristisch geprüften Bedingungen",
 	];
 
 	const offenders: string[] = [];
