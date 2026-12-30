@@ -57,6 +57,9 @@ code from the release: it refuses to start when someone else could have changed
 `.env` or `releases/`. A backup copy of `.env` holds the same secrets, so create it
 with `cp -a` to keep the mode.
 
+What the shop does write lives outside `/srv/peptides`: its home `/var/lib/medusa`
+and the [files from the admin](#files-from-the-admin).
+
 ---
 
 ## 1. DNS at Hostinger
@@ -216,7 +219,8 @@ monitor — `systemctl status medusa` covers both.
   "tidy" this into a `/app`-only proxy.
 - **`api.…/app` redirects here** (302). One admin URL to bookmark and one to
   lock down. The old link keeps working, it just does not stay.
-- Both hosts send `X-Robots-Tag: noindex, nofollow`.
+- Both hosts send `X-Robots-Tag: noindex, nofollow`, except for product pictures,
+  which the image sitemap lists.
 - No basic auth in front of it — the dashboard has its own login, and the same
   origin serves the store API, which the storefront calls cross-origin without
   credentials. `GATE_USER`/`GATE_PASSWORD_HASH` sit unused in `caddy.env`; see
@@ -238,6 +242,24 @@ system user's home is `/var/lib/medusa`.
 There is no self-service password reset and no email transport configured, so an
 account whose password is lost is recovered with the same command, not from the
 login screen.
+
+### Files from the admin
+
+| Path | What | Who gets it |
+| ---- | ---- | ----------- |
+| `/var/lib/peptides/static` | Product pictures | Everyone, at `https://api.peptideeinkaufen.de/static/…` |
+| `/run/medusa-private` | Exports and import working files | Logged-in admins, at `https://admin.peptideeinkaufen.de/static/private-…` |
+
+`medusa.service` creates both. Caddy serves them from disk, so the shop keeps its
+pictures while Medusa restarts. Exports can hold customer addresses, so they stay in
+memory and are gone after a restart: export again instead of looking for an old one.
+
+**A new picture appears in the shop after the next deploy**, see
+[The catalog and the storefront are coupled](#the-catalog-and-the-storefront-are-coupled).
+The shop shows the product's thumbnail, or its first picture when none is set.
+Every format fits the frame; a square picture of about 1200×1200 px on white looks
+best. Visitors download the file exactly as it was uploaded, so keep it below about
+300 KB.
 
 ---
 
@@ -477,8 +499,9 @@ sudo -u postgres pg_restore --exit-on-error -d medusa_peptides < /srv/peptides/b
 systemctl start medusa
 ```
 
-The dumps are on the same disk as the database, and `/srv/peptides/.env` is not
-in them. If the whole server is lost, Hetzner's daily snapshots are the way back.
+The dumps are on the same disk as the database, and neither `/srv/peptides/.env`
+nor the product pictures are in them. If the whole server is lost, Hetzner's daily
+snapshots are the way back.
 
 **When a backup fails**, `peptides-backup-failed.service` emails
 `ORDER_ALERT_EMAIL` through the shop's own mailbox. To check that this works, send
