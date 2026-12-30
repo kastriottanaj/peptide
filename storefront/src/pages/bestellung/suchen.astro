@@ -167,12 +167,16 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 				}
 
 				result.hidden = false;
-			} catch {
-				// The API returns one generic message for every failure so the
-				// response cannot be used to probe for valid orders.
+			} catch (error) {
+				// The API gives the same answer to a wrong number and a wrong
+				// address, so that it cannot be used to probe for valid orders.
+				// Anything else says nothing about the order: too many requests, or
+				// no answer at all.
+				const notFound = (error as { status?: number }).status === 404;
 				if (errorEl) {
-					errorEl.textContent =
-						"Zu diesen Angaben wurde keine Bestellung gefunden. Bitte prüfen Sie Bestellnummer und E-Mail-Adresse.";
+					errorEl.textContent = notFound
+						? "Zu diesen Angaben wurde keine Bestellung gefunden. Bitte prüfen Sie Bestellnummer und E-Mail-Adresse."
+						: "Die Bestellung kann gerade nicht abgerufen werden. Bitte versuchen Sie es in einigen Minuten erneut.";
 					errorEl.removeAttribute("hidden");
 				}
 			} finally {

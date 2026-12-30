@@ -5,6 +5,8 @@ import type {
 	MedusaResponse,
 } from "@medusajs/framework/http";
 
+import { limitRequests } from "../lib/rate-limit";
+
 /**
  * Refuse to turn a cart into an order while the shop is closed.
  *
@@ -50,6 +52,16 @@ export default defineMiddlewares({
 			matcher: "/store/carts/:id/complete",
 			method: "POST",
 			middlewares: [requireOpenShop],
+		},
+		{
+			matcher: "/store/order-lookup",
+			method: "POST",
+			middlewares: [limitRequests],
+		},
+		{
+			matcher: "/store/order-lookup/transfer-report",
+			method: "POST",
+			middlewares: [limitRequests],
 		},
 	],
 });

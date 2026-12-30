@@ -170,6 +170,7 @@ pieces are plain `<script>` islands.
 | `src/api/store/orders/[id]/bank-details/route.ts` | Bank details for one order |
 | `src/api/store/order-lookup/route.ts` | Order, status and bank details by order number + email |
 | `src/api/store/order-lookup/transfer-report/route.ts` | Records "Ich habe überwiesen" |
+| `src/lib/rate-limit.ts` | Lets one client use these two 20 times in ten minutes |
 | `src/subscribers/order-confirmation-email.ts` | Confirmation to the customer |
 | `src/subscribers/payment-received-email.ts` | "Payment received" to the customer |
 | `src/subscribers/shipping-email.ts` | One email per parcel to the customer |
