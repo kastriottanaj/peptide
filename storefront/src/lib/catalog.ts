@@ -1,6 +1,7 @@
 import type { HttpTypes } from "@medusajs/types";
 import { snapshotCategories, snapshotProducts } from "./build-catalog";
 import { medusa, getDefaultRegionId } from "./medusa";
+import { withThumbnail } from "./product-thumbnail";
 import { isVariantAvailable } from "./variant-availability";
 
 export { isVariantAvailable } from "./variant-availability";
@@ -11,7 +12,7 @@ export { isVariantAvailable } from "./variant-availability";
  */
 
 const PRODUCT_FIELDS =
-	"id,title,handle,description,thumbnail,metadata,updated_at,*variants,+variants.inventory_quantity,*variants.options,*variants.calculated_price,*categories";
+	"id,title,handle,description,thumbnail,metadata,updated_at,*images,*variants,+variants.inventory_quantity,*variants.options,*variants.calculated_price,*categories";
 
 export type CatalogProduct = HttpTypes.StoreProduct;
 export type CatalogCategory = HttpTypes.StoreProductCategory;
@@ -48,7 +49,7 @@ export async function listProductsInSourceOrder(
 	params: { categoryId?: string; limit?: number } = {},
 ): Promise<CatalogProduct[]> {
 	const captured = await snapshotProducts(params);
-	if (captured) return captured;
+	if (captured) return captured.map(withThumbnail);
 
 	const regionId = await getDefaultRegionId();
 	const { products } = await medusa.store.product.list({
@@ -57,7 +58,7 @@ export async function listProductsInSourceOrder(
 		limit: params.limit ?? 100,
 		...(params.categoryId ? { category_id: [params.categoryId] } : {}),
 	});
-	return products;
+	return products.map(withThumbnail);
 }
 
 export async function listProducts(

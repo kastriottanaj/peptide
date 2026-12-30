@@ -35,6 +35,7 @@ import { fileURLToPath } from "node:url";
 
 import { productImageAlt } from "./product-image-alt.ts";
 import { EAGER_CARD_COUNT, isAboveTheFoldCard } from "./product-grid.ts";
+import { withThumbnail } from "./product-thumbnail.ts";
 
 const SRC = fileURLToPath(new URL("../", import.meta.url));
 const DIST = fileURLToPath(new URL("../../dist/", import.meta.url));
@@ -71,6 +72,26 @@ const attr = (tag: string, name: string): string | null => {
 	// (`alt` rather than `alt=""`). It still represents the intended empty alt.
 	return new RegExp(`\\s${name}(?:\\s|>|$)`).test(tag) ? "" : null;
 };
+
+// ---------------------------------------------------------------------------
+// Which picture
+// ---------------------------------------------------------------------------
+
+test("a product without a chosen thumbnail shows its first picture", () => {
+	const images = [
+		{ url: "https://api.test/static/2-back.webp", rank: 1 },
+		{ url: "https://api.test/static/1-front.webp", rank: 0 },
+	];
+	const chosen = "https://api.test/static/2-back.webp";
+
+	assert.equal(withThumbnail({ thumbnail: chosen, images }).thumbnail, chosen);
+	assert.equal(
+		withThumbnail({ thumbnail: null, images }).thumbnail,
+		"https://api.test/static/1-front.webp",
+	);
+	assert.equal(withThumbnail({ thumbnail: null, images: [] }).thumbnail, null);
+	assert.equal(withThumbnail({ thumbnail: null, images: null }).thumbnail, null);
+});
 
 // ---------------------------------------------------------------------------
 // Alt text
