@@ -42,13 +42,20 @@ second app to deploy or restart. See [The admin dashboard](#the-admin-dashboard)
 | `/srv/peptides/releases/<sha>` | A built, self-contained Medusa server |
 | `/srv/peptides/current` | Symlink to the live release — the atomic switch |
 | `/srv/peptides/storefront` | Built static site, served by Caddy |
-| `/srv/peptides/.env` | Medusa + storefront-build config, mode 600, user `medusa` |
+| `/srv/peptides/.env` | Medusa + storefront-build config, mode 640, root:medusa |
 | `/srv/peptides/caddy.env` | Domain and gate credentials, mode 640, root:caddy |
 | `/srv/peptides/deploy.lock` | Held for the duration of a deploy |
 | `/srv/peptides/backups` | Nightly database dumps, readable by root only; see [Backups](#backups) |
 
 The two env files are separate on purpose: Caddy runs as its own user and has no
 business reading the database password or the Medusa signing secrets.
+
+Everything here belongs to root, and only root may write to it. The `medusa` user
+that the shop runs as reads its release and its settings and writes nothing here.
+`deploy.sh` depends on this, because it runs as root, loads `.env` and executes
+code from the release: it refuses to start when someone else could have changed
+`.env` or `releases/`. A backup copy of `.env` holds the same secrets, so create it
+with `cp -a` to keep the mode.
 
 ---
 
@@ -465,6 +472,16 @@ systemctl start medusa
 The dumps are on the same disk as the database, and `/srv/peptides/.env` is not
 in them. If the whole server is lost, Hetzner's daily snapshots are the way back.
 
+**When a backup fails**, `peptides-backup-failed.service` emails
+`ORDER_ALERT_EMAIL` through the shop's own mailbox. To check that this works, send
+one:
+
+```bash
+systemctl start peptides-backup-failed
+```
+
+No email comes when the server is off, or when the mailbox itself is the problem.
+
 ## Common operations
 
 ```bash
@@ -554,12 +571,7 @@ priority order:
    They keep a per-page `noindex` from the `draft` prop, so they are not indexed,
    but they *are* publicly reachable — and a German commercial site is required
    to carry a valid Impressum. Fill in the data, then drop the `draft` prop.
-3. **Order confirmation email.** Still absent (checklist §6). With bank transfer
-   the payment reference exists only on the confirmation page.
-4. **Rate-limit `/store/order-lookup`.** Now publicly reachable. Unauthenticated,
-   takes an order number and an email; the generic error stops probing for which
-   half was wrong, but nothing stops volume.
-5. **Catalog purity values** are still fabricated and tagged `demo`.
+3. **Catalog purity values** are still fabricated and tagged `demo`.
 
 To submit the sitemap now that Google can reach the site, see step 6 in
 [analytics.md](analytics.md).
@@ -608,14 +620,16 @@ header X-Robots-Tag "noindex, nofollow"
 
 Deliberately out of scope for this deploy, in rough priority order:
 
-- **Order confirmation email** (checklist §6) — needs a mailbox on the domain
-  plus SPF, DKIM and DMARC records at Hostinger. Now unblocked: DNS exists.
 - **Session store.** Medusa logs `connect.session() MemoryStore is not designed
   for a production environment` at boot. Admin sessions live in process memory,
   so every deploy or restart logs admins out, and it would not survive running
   more than one instance. Survivable for one operator on one box; worth moving to
   Redis before the shop is busy.
-- **Cloudflare** in front, per `TECH_STACK.md` — CDN, WAF, rate limiting.
+- **Cloudflare** in front, per `TECH_STACK.md` — CDN, WAF, rate limiting. So far
+  only the order lookup is limited, by the backend itself (`lib/rate-limit.ts`).
+  It counts per client address. Behind another proxy, every customer would arrive
+  with the address of that proxy and share one limit, so the Caddyfile has to pass
+  on the real address before the switch.
 - **Admin hardening** — 2FA and an IP allowlist on `/app`.
 - **Monitoring / uptime alerting.** Nothing currently reports that the box is
-  down, or that a nightly backup failed.
+  down. A failed nightly backup is reported, see [Backups](#backups).

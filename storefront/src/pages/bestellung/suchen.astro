@@ -54,7 +54,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 
 	<script>
 		import { medusa, reportTransfer } from "../../lib/medusa";
-		import { formatEur } from "../../lib/pricing";
+		import { formatEur, goodsDiscount } from "../../lib/pricing";
 		import { summaryLine } from "../../lib/dom";
 		import {
 			showAmountAndReference,
@@ -142,11 +142,9 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 				set("[data-r-total]", formatEur(order.total ?? 0, currency));
 				// Merchandise before discount, matching the confirmation page; the
 				// discount then gets its own row so the column adds up to "Gesamt".
-				set(
-					"[data-r-subtotal]",
-					formatEur(order.item_subtotal ?? order.item_total ?? 0, currency),
-				);
-				const discount = order.discount_total ?? 0;
+				const subtotal = order.item_subtotal ?? order.item_total ?? 0;
+				set("[data-r-subtotal]", formatEur(subtotal, currency));
+				const discount = goodsDiscount(subtotal, order.item_total ?? subtotal);
 				const discountRow = document.querySelector<HTMLElement>("[data-r-discount-row]");
 				if (discountRow) {
 					discountRow.toggleAttribute("hidden", discount <= 0);
@@ -169,12 +167,16 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 				}
 
 				result.hidden = false;
-			} catch {
-				// The API returns one generic message for every failure so the
-				// response cannot be used to probe for valid orders.
+			} catch (error) {
+				// The API gives the same answer to a wrong number and a wrong
+				// address, so that it cannot be used to probe for valid orders.
+				// Anything else says nothing about the order: too many requests, or
+				// no answer at all.
+				const notFound = (error as { status?: number }).status === 404;
 				if (errorEl) {
-					errorEl.textContent =
-						"Zu diesen Angaben wurde keine Bestellung gefunden. Bitte prüfen Sie Bestellnummer und E-Mail-Adresse.";
+					errorEl.textContent = notFound
+						? "Zu diesen Angaben wurde keine Bestellung gefunden. Bitte prüfen Sie Bestellnummer und E-Mail-Adresse."
+						: "Die Bestellung kann gerade nicht abgerufen werden. Bitte versuchen Sie es in einigen Minuten erneut.";
 					errorEl.removeAttribute("hidden");
 				}
 			} finally {

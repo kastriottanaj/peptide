@@ -95,8 +95,8 @@ Then set at least `DATABASE_URL` (Postgres) in that file.
 
 **Order emails are off by default.** `ORDER_EMAIL_ENABLED=true` lets the backend
 write to customers about their order: confirmation, payment received, parcel
-shipped. `ORDER_ALERT_EMAIL` is the address that hears about new orders and
-reported transfers. Both need the `INBOX_SMTP_*` mailbox. See
+shipped. `ORDER_ALERT_EMAIL` is the address that hears about new orders, reported
+transfers and a failed database backup. Both need the `INBOX_SMTP_*` mailbox. See
 [docs/checkout.md](docs/checkout.md).
 
 `JWT_SECRET` and `COOKIE_SECRET` sign admin and customer sessions, and the template

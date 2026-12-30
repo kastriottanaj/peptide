@@ -1,0 +1,15 @@
+# Emails the owner when peptides-backup.service fails, through the shop's own
+# mailbox. The message is in src/scripts/backup-failed.ts in the backend.
+
+[Unit]
+Description=Tell the owner that the database backup failed
+Documentation=https://github.com/kastriottanaj/peptide/blob/main/docs/deploy.md
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=medusa
+WorkingDirectory=/srv/peptides/current
+EnvironmentFile=/srv/peptides/.env
+ExecStart=/usr/bin/node src/scripts/backup-failed.js

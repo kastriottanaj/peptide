@@ -130,6 +130,14 @@ test("copied values are what a banking app accepts", () => {
 	assert.equal(block.copy("reference"), "PE-QK3M7P");
 });
 
+test("the copied amount is the one shown, also when a discount leaves half a cent", () => {
+	const block = paymentBlock();
+	showAmountAndReference(block.root, { total: 139.035, currency: "eur", reference: null });
+
+	assert.match(block.text("amount"), /^139,04\s€$/);
+	assert.equal(block.copy("amount"), "139,04");
+});
+
 test("without a reference the customer is told not to transfer yet", () => {
 	const block = paymentBlock();
 	showAmountAndReference(block.root, { total: 10, currency: "eur", reference: null });

@@ -29,8 +29,7 @@ import { customerTracking } from "../../../lib/order-tracking";
  *  - Only the fields the customer needs to pay and to follow the order are
  *    returned — no address, no customer record, no internal ids.
  *
- * Not rate-limited at the application layer. Put that in front of it (Cloudflare
- * or similar) before this is publicly reachable — see docs/go-live-checklist.md.
+ * How often one client may ask is limited in `api/middlewares.ts`.
  */
 export async function POST(req: MedusaRequest, res: MedusaResponse) {
   const logger = req.scope.resolve(ContainerRegistrationKeys.LOGGER);
@@ -75,7 +74,6 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
         item_subtotal: order.item_subtotal,
         item_total: order.item_total,
         shipping_total: order.shipping_total,
-        discount_total: order.discount_total,
         total: order.total,
         items: (order.items ?? []).map((item: any) => ({
           title: item.product_title ?? item.title,

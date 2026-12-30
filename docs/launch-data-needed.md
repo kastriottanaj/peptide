@@ -210,7 +210,5 @@ collect — full detail in [go-live-checklist.md](go-live-checklist.md):
 
 1. Apply each item and redeploy.
 2. Confirm no `[Platzhalter]` or `PLATZHALTER` remains anywhere on the site.
-3. Rate-limit `/store/order-lookup` — it is unauthenticated and currently only
-   protected by the gate.
-4. Remove the `=== PRE-LAUNCH GATE ===` block from `deploy/Caddyfile`, redeploy,
+3. Remove the `=== PRE-LAUNCH GATE ===` block from `deploy/Caddyfile`, redeploy,
    and verify the apex returns 200 with no `X-Robots-Tag`.

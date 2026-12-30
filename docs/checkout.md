@@ -134,7 +134,8 @@ Every email hangs on something that is done anyway. Design and reasoning:
   `shipping_email_sent_at` on the fulfillment.
 
 `ORDER_ALERT_EMAIL` is one address; unset means no alerts. An alert carries no
-customer data, only the order number, the amount and the reference. All emails
+customer data, only the order number, the amount and the reference. The same
+address hears when a [backup fails](deploy.md#backups). All emails
 use the `INBOX_SMTP_*` mailbox, so nothing is sent while `INBOX_SMTP_ENABLED` is
 off. A changed setting takes effect with the next deploy, which restarts the
 backend.
@@ -170,6 +171,7 @@ pieces are plain `<script>` islands.
 | `src/api/store/orders/[id]/bank-details/route.ts` | Bank details for one order |
 | `src/api/store/order-lookup/route.ts` | Order, status and bank details by order number + email |
 | `src/api/store/order-lookup/transfer-report/route.ts` | Records "Ich habe überwiesen" |
+| `src/lib/rate-limit.ts` | Lets one client use these two 20 times in ten minutes |
 | `src/subscribers/order-confirmation-email.ts` | Confirmation to the customer |
 | `src/subscribers/payment-received-email.ts` | "Payment received" to the customer |
 | `src/subscribers/shipping-email.ts` | One email per parcel to the customer |

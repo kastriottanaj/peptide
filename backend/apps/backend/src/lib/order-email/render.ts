@@ -39,8 +39,10 @@ export type OrderEmailInput = {
   reference: string
   currencyCode: string
   lines: OrderLine[]
+  /** The goods before the discount. */
   itemSubtotal: number
-  discountTotal: number
+  /** The goods after the discount. */
+  itemTotal: number
   shippingTotal: number
   total: number
   bank: {
@@ -70,6 +72,19 @@ export function formatMoney(amount: number, currencyCode: string): string {
   }).format(amount)
 }
 
+const CENTS = new Intl.NumberFormat("en-US", {
+  maximumFractionDigits: 2,
+  useGrouping: false,
+})
+
+/**
+ * What was taken off the goods. The same definition as `goodsDiscount()` in the
+ * storefront's `lib/pricing.ts`, which explains it.
+ */
+function goodsDiscount(subtotal: number, afterDiscount: number): number {
+  return Number(CENTS.format(subtotal)) - Number(CENTS.format(afterDiscount))
+}
+
 function line(label: string, value: string): string {
   return `${label}: ${value}`
 }
@@ -88,13 +103,12 @@ export function renderOrderEmail(input: OrderEmailInput): RenderedEmail {
     (item) => `${itemText(item)} — ${money(item.total)}`,
   )
 
+  const discount = goodsDiscount(input.itemSubtotal, input.itemTotal)
   const totals = [
     line("Zwischensumme", money(input.itemSubtotal)),
     // Only shown when there is one: a "Rabatt: 0,00 €" row invites the reader to
     // wonder what they missed.
-    ...(input.discountTotal > 0
-      ? [line("Rabatt", `− ${money(input.discountTotal)}`)]
-      : []),
+    ...(discount > 0 ? [line("Rabatt", `− ${money(discount)}`)] : []),
     line("Versand", money(input.shippingTotal)),
     line("Gesamt", money(input.total)),
   ]

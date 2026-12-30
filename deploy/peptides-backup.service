@@ -1,12 +1,15 @@
 # Dumps the shop database, started every night by peptides-backup.timer.
-# Both units and the script are installed by deploy/provision.sh.
+# The script and the peptides-backup* units are installed by deploy/provision.sh.
 
 [Unit]
 Description=Back up the shop database
 Documentation=https://github.com/kastriottanaj/peptide/blob/main/docs/deploy.md
 After=postgresql.service
 Requires=postgresql.service
+OnFailure=peptides-backup-failed.service
 
 [Service]
 Type=oneshot
+# Takes seconds. Without a limit, a dump that hangs would never count as failed.
+TimeoutStartSec=15min
 ExecStart=/usr/local/sbin/peptides-backup

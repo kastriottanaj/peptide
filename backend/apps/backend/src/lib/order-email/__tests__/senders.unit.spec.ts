@@ -90,7 +90,7 @@ beforeEach(() => {
     total: 109.8,
     item_subtotal: 99.8,
     shipping_total: 10,
-    discount_total: 0,
+    item_total: 99.8,
     items: [
       { id: "line_1", product_title: "BPC-157", variant_title: "10 mg", quantity: 2, total: 99.8 },
       { id: "line_2", product_title: "Semax", variant_title: "5 mg", quantity: 1, total: 44.9 },
