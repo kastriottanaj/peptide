@@ -223,7 +223,9 @@ import { ORDERS_ENABLED } from "../lib/shop";
 			margin: 0;
 			padding: 0;
 		}
-		.cart__line {
+		/* The script builds these rows, and Astro's scoped styles only reach
+		   elements that are in the template. */
+		.cart__lines :global(.cart__line) {
 			display: grid;
 			grid-template-columns: 1fr auto auto auto;
 			align-items: center;
@@ -231,16 +233,16 @@ import { ORDERS_ENABLED } from "../lib/shop";
 			padding: 1rem 0;
 			border-bottom: 1px solid var(--c-border);
 		}
-		.cart__line-title {
+		.cart__lines :global(.cart__line-title) {
 			margin: 0;
 			font-weight: 700;
 		}
-		.cart__line-variant {
+		.cart__lines :global(.cart__line-variant) {
 			margin: 0.15rem 0 0;
 			font-size: 0.85rem;
 			color: var(--c-muted);
 		}
-		.cart__qty {
+		.cart__lines :global(.cart__qty) {
 			display: flex;
 			align-items: center;
 			gap: 0.5rem;
@@ -248,7 +250,7 @@ import { ORDERS_ENABLED } from "../lib/shop";
 			border-radius: 999px;
 			padding: 0.25rem 0.6rem;
 		}
-		.cart__qty button {
+		.cart__lines :global(.cart__qty button) {
 			border: none;
 			background: transparent;
 			cursor: pointer;
@@ -256,13 +258,13 @@ import { ORDERS_ENABLED } from "../lib/shop";
 			font-weight: 700;
 			color: var(--c-navy);
 		}
-		.cart__line-total {
+		.cart__lines :global(.cart__line-total) {
 			margin: 0;
 			font-weight: 700;
 			min-width: 5.5rem;
 			text-align: right;
 		}
-		.cart__remove {
+		.cart__lines :global(.cart__remove) {
 			border: none;
 			background: transparent;
 			color: var(--c-muted);
@@ -270,7 +272,7 @@ import { ORDERS_ENABLED } from "../lib/shop";
 			cursor: pointer;
 			text-decoration: underline;
 		}
-		.cart__remove:hover {
+		.cart__lines :global(.cart__remove:hover) {
 			color: var(--c-navy);
 		}
 		.cart__summary {
@@ -321,7 +323,7 @@ import { ORDERS_ENABLED } from "../lib/shop";
 			.cart {
 				grid-template-columns: 1fr;
 			}
-			.cart__line {
+			.cart__lines :global(.cart__line) {
 				grid-template-columns: 1fr auto;
 				row-gap: 0.5rem;
 			}

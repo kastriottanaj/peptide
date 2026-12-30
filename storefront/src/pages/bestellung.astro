@@ -1,6 +1,7 @@
 ---
+import OrderStatus from "../components/OrderStatus.astro";
+import PaymentDetails from "../components/PaymentDetails.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
-import { COMPANY } from "../lib/company";
 import { ORDER_EMAIL_ENABLED } from "../lib/shop";
 ---
 
@@ -35,47 +36,15 @@ import { ORDER_EMAIL_ENABLED } from "../lib/shop";
 				}
 			</p>
 
-			<section class="pay">
-				<h2>Jetzt überweisen</h2>
+			<PaymentDetails heading="h2">
+				<br />
+				Diese Angaben können Sie jederzeit
+				unter <a href="/bestellung/suchen/">Bestellung suchen</a> erneut aufrufen.
+			</PaymentDetails>
 
-				{/* States that the account cannot be shown and nothing about why: the
-				    page cannot tell an unconfigured account from a failed request. */}
-				<p class="pay__warning" role="alert" data-bank-missing hidden>
-					<strong>Bitte noch nicht überweisen.</strong> Die Bankverbindung kann
-					gerade nicht angezeigt werden. Bitte laden Sie die Seite neu. Fehlt sie
-					weiterhin, kontaktieren Sie bitte
-					den <a href="/contact/">Support</a>.
-				</p>
-
-				<dl class="pay__grid">
-					<div><dt>Empfänger</dt><dd data-bank-holder>wird geladen …</dd></div>
-					<div><dt>IBAN</dt><dd data-bank-iban>wird geladen …</dd></div>
-					<div><dt>BIC</dt><dd data-bank-bic>wird geladen …</dd></div>
-					<div><dt>Bank</dt><dd data-bank-name>wird geladen …</dd></div>
-					<div><dt>Betrag</dt><dd data-order-total></dd></div>
-					<div class="pay__reference">
-						<dt>Verwendungszweck</dt>
-						<dd data-order-reference></dd>
-					</div>
-				</dl>
-
-				<p class="pay__payee" data-bank-payee data-company={COMPANY.name} hidden></p>
-
-				<p class="pay__warning" data-reference-missing hidden>
-					<strong>Bitte noch nicht überweisen.</strong> Der Verwendungszweck zu
-					dieser Bestellung liegt uns gerade nicht vor. Bitte kontaktieren Sie
-					den <a href="/contact/">Support</a> — ohne ihn können wir Ihre Zahlung
-					nicht zuordnen.
-				</p>
-
-				<p class="pay__note">
-					Bitte geben Sie den Verwendungszweck exakt an — daran ordnen wir Ihre
-					Zahlung zu. Der Versand erfolgt nach Zahlungseingang.
-					<br />
-					Diese Angaben können Sie jederzeit
-					unter <a href="/bestellung/suchen/">Bestellung suchen</a> erneut
-					aufrufen.
-				</p>
+			<section data-order-progress hidden>
+				<h2 class="progress-heading">Stand Ihrer Bestellung</h2>
+				<OrderStatus />
 			</section>
 
 			<section class="items">
@@ -86,7 +55,7 @@ import { ORDER_EMAIL_ENABLED } from "../lib/shop";
 					<span>Rabatt</span><span data-order-discount></span>
 				</div>
 				<div class="items__row"><span>Versand</span><span data-order-shipping></span></div>
-				<div class="items__row items__row--total"><span>Gesamt</span><span data-order-total-2></span></div>
+				<div class="items__row items__row--total"><span>Gesamt</span><span data-order-total></span></div>
 			</section>
 
 			<a class="btn btn--green" href="/produkte/">Weiter einkaufen</a>
@@ -94,10 +63,17 @@ import { ORDER_EMAIL_ENABLED } from "../lib/shop";
 	</div>
 
 	<script>
-		import { medusa } from "../lib/medusa";
+		import { medusa, reportTransfer } from "../lib/medusa";
 		import { formatEur } from "../lib/pricing";
-		import { paymentReference, showBankDetails, type BankDetails } from "../lib/bank";
+		import {
+			paymentReference,
+			showAmountAndReference,
+			showBankDetails,
+			showTransferReport,
+			type BankDetails,
+		} from "../lib/bank";
 		import { summaryLine } from "../lib/dom";
+		import { paymentDue, showOrderStatus } from "../lib/order-status";
 
 		const root = document.querySelector<HTMLElement>("[data-order-root]");
 		if (root) {
@@ -120,16 +96,21 @@ import { ORDER_EMAIL_ENABLED } from "../lib/shop";
 
 				set("[data-order-number]", String(order.display_id ?? order.id));
 				set("[data-order-email]", order.email ?? "");
-				// A missing reference is surfaced, never substituted: a plausible
-				// but wrong Verwendungszweck sends the customer's money somewhere
-				// we cannot reconcile it.
-				const reference = paymentReference(order);
-				set("[data-order-reference]", reference ?? "—");
+				showAmountAndReference(root, {
+					total: order.total ?? 0,
+					currency,
+					reference: paymentReference(order),
+				});
+				showTransferReport(root, order.metadata?.transfer_reported_at ?? null, () =>
+					reportTransfer(order),
+				);
+				// Right after ordering there is nothing to follow, only to pay. The
+				// status takes over once the payment has been confirmed.
+				showOrderStatus(root, order);
 				root
-					.querySelector<HTMLElement>("[data-reference-missing]")
-					?.toggleAttribute("hidden", reference !== null);
+					.querySelector<HTMLElement>("[data-order-progress]")
+					?.toggleAttribute("hidden", paymentDue(order));
 				set("[data-order-total]", formatEur(order.total ?? 0, currency));
-				set("[data-order-total-2]", formatEur(order.total ?? 0, currency));
 				// `subtotal` on an order includes shipping; `item_subtotal` is
 				// merchandise only, which is what "Zwischensumme" means here.
 				set(
@@ -223,63 +204,16 @@ import { ORDER_EMAIL_ENABLED } from "../lib/shop";
 			color: var(--c-muted);
 			margin: 0.25rem 0 2rem;
 		}
-		.pay,
 		.items {
 			border: 1px solid var(--c-border);
 			border-radius: var(--radius);
 			padding: 1.4rem 1.5rem;
 			margin-bottom: 1.5rem;
 		}
-		.pay {
-			background: var(--c-cream-soft);
-		}
-		.pay h2,
-		.items h2 {
+		.items h2,
+		.progress-heading {
 			font-size: 1rem;
 			margin: 0 0 1rem;
-		}
-		.pay__warning {
-			background: var(--c-warn-bg);
-			color: var(--c-warn-ink);
-			border-radius: var(--radius-sm);
-			padding: 0.7rem 0.9rem;
-			font-size: 0.85rem;
-			margin: 0 0 1rem;
-		}
-		.pay__grid {
-			display: grid;
-			grid-template-columns: 1fr 1fr;
-			gap: 0.75rem 1.5rem;
-			margin: 0;
-		}
-		.pay__grid dt {
-			font-size: 0.78rem;
-			color: var(--c-muted);
-			text-transform: uppercase;
-			letter-spacing: 0.04em;
-		}
-		.pay__grid dd {
-			margin: 0.15rem 0 0;
-			font-weight: 700;
-			font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-		}
-		.pay__reference dd {
-			color: var(--c-green-dark);
-			font-size: 1.1rem;
-		}
-		.pay__note {
-			margin: 1rem 0 0;
-			font-size: 0.82rem;
-			color: var(--c-muted);
-		}
-		/* Louder than .pay__note, quieter than .pay__warning: nothing is wrong,
-		   but the customer is about to type this name into their bank. */
-		.pay__payee {
-			margin: 1rem 0 0;
-			padding-left: 0.9rem;
-			border-left: 3px solid var(--c-border);
-			font-size: 0.85rem;
-			color: var(--c-ink);
 		}
 		.items ul {
 			list-style: none;
@@ -288,13 +222,15 @@ import { ORDER_EMAIL_ENABLED } from "../lib/shop";
 			border-bottom: 1px solid var(--c-border);
 			font-size: 0.9rem;
 		}
-		.items li {
+		/* The script builds these rows, and Astro's scoped styles only reach
+		   elements that are in the template. */
+		.items :global(li) {
 			display: flex;
 			justify-content: space-between;
 			gap: 1rem;
 			padding: 0.3rem 0;
 		}
-		.items em {
+		.items :global(em) {
 			color: var(--c-muted);
 			font-style: normal;
 		}
@@ -311,12 +247,6 @@ import { ORDER_EMAIL_ENABLED } from "../lib/shop";
 			font-weight: 800;
 			font-size: 1.05rem;
 			color: var(--c-navy);
-		}
-
-		@media (max-width: 640px) {
-			.pay__grid {
-				grid-template-columns: 1fr;
-			}
 		}
 	</style>
 </BaseLayout>

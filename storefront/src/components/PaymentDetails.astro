@@ -1,0 +1,251 @@
+---
+/**
+ * What a customer needs to transfer the money, for both order pages.
+ *
+ * Rendered empty: the account, amount and reference belong to one order and are
+ * filled in by `lib/bank.ts` once it has loaded. Each value has a button that
+ * copies it, because a mistyped reference is a payment we cannot match.
+ *
+ * The slot continues the note below the details.
+ */
+import { COMPANY } from "../lib/company";
+
+export interface Props {
+	/** The heading level that fits the page. */
+	heading: "h2" | "h3";
+}
+
+const { heading: Heading } = Astro.props;
+
+/** `copy: false` for the bank's name, which no transfer form asks for. */
+const DETAILS = [
+	{ key: "holder", label: "Empfänger" },
+	{ key: "iban", label: "IBAN" },
+	{ key: "bic", label: "BIC" },
+	{ key: "bank", label: "Bank", copy: false },
+	{ key: "amount", label: "Betrag" },
+	{ key: "reference", label: "Verwendungszweck" },
+];
+---
+
+<section class="pay" data-payment>
+	<Heading class="pay__heading" data-pay-heading>Jetzt überweisen</Heading>
+
+	{/* States that the account cannot be shown and nothing about why: the page
+	    cannot tell an unconfigured account from a failed request. */}
+	<p class="pay__warning" role="alert" data-bank-missing hidden>
+		<strong>Bitte noch nicht überweisen.</strong> Die Bankverbindung kann gerade
+		nicht angezeigt werden. Bitte versuchen Sie es später erneut. Fehlt sie
+		weiterhin, kontaktieren Sie bitte den <a href="/contact/">Support</a>.
+	</p>
+
+	<dl class="pay__grid">
+		{
+			DETAILS.map(({ key, label, copy = true }) => (
+				<div class:list={{ pay__reference: key === "reference" }}>
+					<dt>{label}</dt>
+					<dd>
+						<span data-pay={key}>wird geladen …</span>
+						{copy && (
+							<span class="copy" hidden>
+								<button type="button" data-copy={key} aria-label={`Kopieren: ${label}`}>
+									<span>Kopieren</span>
+								</button>
+								<span role="status" />
+							</span>
+						)}
+					</dd>
+				</div>
+			))
+		}
+	</dl>
+
+	<p class="pay__payee" data-bank-payee data-company={COMPANY.name} hidden></p>
+
+	<p class="pay__warning" data-reference-missing hidden>
+		<strong>Bitte noch nicht überweisen.</strong> Der Verwendungszweck zu dieser
+		Bestellung liegt uns gerade nicht vor. Bitte kontaktieren Sie
+		den <a href="/contact/">Support</a> — ohne ihn können wir Ihre Zahlung nicht
+		zuordnen.
+	</p>
+
+	<p class="pay__note">
+		Bitte geben Sie den Verwendungszweck exakt an — daran ordnen wir Ihre Zahlung
+		zu. Der Versand erfolgt nach Zahlungseingang.
+		<slot />
+	</p>
+
+	<div class="pay__report">
+		<div data-report-offer hidden>
+			<p>
+				Schon überwiesen? Dann können Sie uns das hier mitteilen. Notwendig ist
+				es nicht: Ihre Zahlung ordnen wir auch ohne diese Meldung zu.
+			</p>
+			<button type="button" class="btn btn--green" data-report-button>
+				Ich habe überwiesen
+			</button>
+		</div>
+		<p role="status" data-report-note></p>
+	</div>
+</section>
+
+<script>
+	const FEEDBACK_MS = 2000;
+	const timers = new WeakMap<HTMLElement, number>();
+	let lastMessage = "";
+
+	/** The message is both what is seen and what a screen reader announces. */
+	function showFeedback(button: HTMLButtonElement, message: string) {
+		const status = button.nextElementSibling as HTMLElement;
+		window.clearTimeout(timers.get(button));
+		status.textContent = "";
+		button.toggleAttribute("data-answered", true);
+
+		// VoiceOver skips a message identical to the one before it.
+		lastMessage = message === lastMessage ? `${message}\u00a0` : message;
+		requestAnimationFrame(() => (status.textContent = lastMessage));
+
+		timers.set(
+			button,
+			window.setTimeout(() => {
+				button.removeAttribute("data-answered");
+				status.textContent = "";
+			}, FEEDBACK_MS),
+		);
+	}
+
+	// On the document: the order lookup replaces the whole block between searches.
+	document.addEventListener("click", async (event) => {
+		const button = (event.target as Element).closest<HTMLButtonElement>("[data-copy]");
+		if (!button) return;
+
+		try {
+			await navigator.clipboard.writeText(button.value);
+			showFeedback(button, "Kopiert");
+		} catch {
+			showFeedback(button, "Nicht möglich");
+		}
+	});
+</script>
+
+<style>
+	.pay {
+		background: var(--c-cream-soft);
+		border: 1px solid var(--c-border);
+		border-radius: var(--radius);
+		padding: 1.4rem 1.5rem;
+		margin-bottom: 1.5rem;
+	}
+	.pay__heading {
+		font-size: 1rem;
+		margin: 0 0 1rem;
+	}
+	.pay__warning {
+		background: var(--c-warn-bg);
+		color: var(--c-warn-ink);
+		border-radius: var(--radius-sm);
+		padding: 0.7rem 0.9rem;
+		font-size: 0.85rem;
+		margin: 0 0 1rem;
+	}
+	.pay__grid {
+		display: grid;
+		grid-template-columns: 1fr 1fr;
+		gap: 0.75rem 1.5rem;
+		margin: 0;
+	}
+	.pay__grid dt {
+		font-size: 0.78rem;
+		color: var(--c-muted);
+		text-transform: uppercase;
+		letter-spacing: 0.04em;
+	}
+	.pay__grid dd {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: center;
+		gap: 0.25rem 0.75rem;
+		margin: 0.15rem 0 0;
+		font-weight: 700;
+		font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+	}
+	.pay__reference dd {
+		color: var(--c-green-dark);
+		font-size: 1.1rem;
+	}
+
+	/* Button and feedback share one grid cell, so the answer appears in place of
+	   the label and nothing around it moves. */
+	.copy {
+		display: inline-grid;
+		align-items: center;
+		text-align: center;
+		font-family: var(--font-sans);
+		font-size: 0.78rem;
+		font-weight: 600;
+		color: var(--c-green-dark);
+	}
+	.copy > * {
+		grid-area: 1 / 1;
+	}
+	.copy button {
+		min-block-size: 1.75rem;
+		padding: 0.1rem 0.7rem;
+		border: 1px solid var(--c-border);
+		border-radius: 999px;
+		background: var(--c-white);
+		color: inherit;
+		font: inherit;
+		cursor: pointer;
+	}
+	.copy button:hover {
+		border-color: var(--c-green);
+	}
+	.copy button[data-answered] span {
+		visibility: hidden;
+	}
+	.copy [role="status"] {
+		padding: 0 0.7rem;
+		pointer-events: none;
+	}
+
+	.pay__note {
+		margin: 1rem 0 0;
+		font-size: 0.82rem;
+		color: var(--c-muted);
+	}
+	/* Louder than .pay__note, quieter than .pay__warning: nothing is wrong, but
+	   the customer is about to type this name into their bank. */
+	.pay__payee {
+		margin: 1rem 0 0;
+		padding-left: 0.9rem;
+		border-left: 3px solid var(--c-border);
+		font-size: 0.85rem;
+		color: var(--c-ink);
+	}
+
+	.pay__report {
+		margin-top: 1.25rem;
+		padding-top: 1.25rem;
+		border-top: 1px solid var(--c-border);
+		font-size: 0.9rem;
+	}
+	.pay__report p {
+		margin: 0;
+	}
+	.pay__report .btn {
+		margin-top: 0.75rem;
+	}
+	.pay__report [role="status"]:not(:empty) {
+		font-weight: 600;
+	}
+	.pay__report > :not([hidden]) + [role="status"]:not(:empty) {
+		margin-top: 0.75rem;
+	}
+
+	@media (max-width: 640px) {
+		.pay__grid {
+			grid-template-columns: 1fr;
+		}
+	}
+</style>

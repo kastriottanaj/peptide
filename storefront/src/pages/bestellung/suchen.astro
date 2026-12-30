@@ -1,18 +1,19 @@
 ---
+import OrderStatus from "../../components/OrderStatus.astro";
+import PaymentDetails from "../../components/PaymentDetails.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import { COMPANY } from "../../lib/company";
 ---
 
 <BaseLayout
 	title="Bestellung suchen"
-	description="Bestellnummer und E-Mail eingeben, um Bankverbindung und Verwendungszweck erneut anzuzeigen."
+	description="Bestellnummer und E-Mail eingeben, um den Stand Ihrer Bestellung, Bankverbindung und Verwendungszweck anzuzeigen."
 >
 	<div class="lookup">
 		<h1>Bestellung suchen</h1>
 		<p class="lead">
-			Sie haben die Bestätigungsseite geschlossen? Geben Sie Ihre Bestellnummer
-			oder den Verwendungszweck aus Ihrer Überweisung zusammen mit Ihrer
-			E-Mail-Adresse ein, um Betrag und Verwendungszweck erneut anzuzeigen.
+			Geben Sie Ihre Bestellnummer oder den Verwendungszweck aus Ihrer
+			Überweisung zusammen mit Ihrer E-Mail-Adresse ein, um den Stand Ihrer
+			Bestellung und die Angaben zur Überweisung anzuzeigen.
 		</p>
 
 		<form data-lookup-form>
@@ -37,43 +38,35 @@ import { COMPANY } from "../../lib/company";
 			<h2>Bestellung <span data-r-number></span></h2>
 			<p class="status" data-r-date></p>
 
-			<div class="pay">
-				<p class="pay__warning" role="alert" data-bank-missing hidden>
-					<strong>Bitte noch nicht überweisen.</strong> Die Bankverbindung kann
-					gerade nicht angezeigt werden. Bitte suchen Sie später erneut oder
-					kontaktieren Sie den <a href="/contact/">Support</a>.
-				</p>
-				<dl>
-					<div><dt>Empfänger</dt><dd data-bank-holder></dd></div>
-					<div><dt>IBAN</dt><dd data-bank-iban></dd></div>
-					<div><dt>BIC</dt><dd data-bank-bic></dd></div>
-					<div><dt>Betrag</dt><dd data-r-total></dd></div>
-					<div class="ref"><dt>Verwendungszweck</dt><dd data-r-reference></dd></div>
-				</dl>
-
-				<p class="payee" data-bank-payee data-company={COMPANY.name} hidden></p>
-			</div>
+			<OrderStatus />
+			<PaymentDetails heading="h3" />
 
 			<h3>Artikel</h3>
-			<ul data-r-items></ul>
+			<ul class="lines" data-r-items></ul>
 			<div class="row"><span>Zwischensumme</span><span data-r-subtotal></span></div>
 			<div class="row" data-r-discount-row hidden>
 				<span>Rabatt</span><span data-r-discount></span>
 			</div>
 			<div class="row"><span>Versand</span><span data-r-shipping></span></div>
-			<div class="row row--total"><span>Gesamt</span><span data-r-total2></span></div>
+			<div class="row row--total"><span>Gesamt</span><span data-r-total></span></div>
 		</section>
 	</div>
 
 	<script>
-		import { medusa } from "../../lib/medusa";
+		import { medusa, reportTransfer } from "../../lib/medusa";
 		import { formatEur } from "../../lib/pricing";
 		import { summaryLine } from "../../lib/dom";
-		import { showBankDetails, type BankDetails } from "../../lib/bank";
+		import {
+			showAmountAndReference,
+			showBankDetails,
+			showTransferReport,
+			type BankDetails,
+		} from "../../lib/bank";
 		import { referenceForDisplayId } from "../../lib/bank-reference";
+		import { formatDate, showOrderStatus } from "../../lib/order-status";
 
 		const form = document.querySelector<HTMLFormElement>("[data-lookup-form]");
-		const result = document.querySelector<HTMLElement>("[data-result]");
+		let result = document.querySelector<HTMLElement>("[data-result]")!;
 		const errorEl = document.querySelector<HTMLElement>("[data-error]");
 		const submit = form?.querySelector<HTMLButtonElement>("[data-submit]");
 
@@ -86,29 +79,15 @@ import { COMPANY } from "../../lib/company";
 		 * Wipe the previous result rather than just hiding it. Hiding leaves the
 		 * order number, total and payment reference in the DOM, where a later user
 		 * of a shared machine could read them after a failed lookup.
+		 *
+		 * The whole section goes back to how the page delivered it, so nothing that
+		 * is ever added to it can be forgotten here.
 		 */
+		const empty = result.cloneNode(true) as HTMLElement;
 		const clearResult = () => {
-			result?.setAttribute("hidden", "");
-			for (const selector of [
-				"[data-r-number]",
-				"[data-r-date]",
-				"[data-r-reference]",
-				"[data-r-total]",
-				"[data-r-total2]",
-				"[data-r-subtotal]",
-				"[data-r-discount]",
-				"[data-r-shipping]",
-				"[data-bank-holder]",
-				"[data-bank-iban]",
-				"[data-bank-bic]",
-				"[data-bank-payee]",
-			]) {
-				set(selector, "");
-			}
-			document
-				.querySelector<HTMLElement>("[data-r-discount-row]")
-				?.setAttribute("hidden", "");
-			document.querySelector<HTMLElement>("[data-r-items]")?.replaceChildren();
+			const fresh = empty.cloneNode(true) as HTMLElement;
+			result.replaceWith(fresh);
+			result = fresh;
 		};
 
 		form?.addEventListener("submit", async (event) => {
@@ -144,18 +123,23 @@ import { COMPANY } from "../../lib/company";
 				set("[data-r-number]", `#${order.display_id}`);
 				set(
 					"[data-r-date]",
-					`Bestellt am ${new Intl.DateTimeFormat("de-DE", { dateStyle: "long" }).format(new Date(order.created_at))}`,
+					`Bestellt am ${formatDate(order.created_at)}`,
 				);
+				showOrderStatus(result, order, order.shipments);
+				showBankDetails(result, response.bank);
 				// `PE-${display_id}` was never a format the backend produces, so the
 				// old fallback handed the customer a Verwendungszweck that matched no
 				// order. Derive it the same way both sides do, and show nothing at all
 				// rather than something wrong.
-				set(
-					"[data-r-reference]",
-					order.bank_reference ?? referenceForDisplayId(order.display_id) ?? "—",
+				showAmountAndReference(result, {
+					total: order.total ?? 0,
+					currency,
+					reference: order.bank_reference ?? referenceForDisplayId(order.display_id),
+				});
+				showTransferReport(result, order.transfer_reported_at, () =>
+					reportTransfer(order),
 				);
 				set("[data-r-total]", formatEur(order.total ?? 0, currency));
-				set("[data-r-total2]", formatEur(order.total ?? 0, currency));
 				// Merchandise before discount, matching the confirmation page; the
 				// discount then gets its own row so the column adds up to "Gesamt".
 				set(
@@ -184,10 +168,7 @@ import { COMPANY } from "../../lib/company";
 					);
 				}
 
-				if (result) {
-					showBankDetails(result, response.bank);
-					result.removeAttribute("hidden");
-				}
+				result.hidden = false;
 			} catch {
 				// The API returns one generic message for every failure so the
 				// response cannot be used to probe for valid orders.
@@ -247,15 +228,6 @@ import { COMPANY } from "../../lib/company";
 			padding-top: 2rem;
 			border-top: 1px solid var(--c-border);
 		}
-		/* Mirrors .pay__payee on the confirmation page: the same explanation has
-		   to read the same way in both places a customer meets the payee. */
-		.payee {
-			margin: 1rem 0 0;
-			padding-left: 0.9rem;
-			border-left: 3px solid var(--c-border);
-			font-size: 0.85rem;
-			color: var(--c-ink);
-		}
 		.result h2 {
 			font-size: 1.2rem;
 			margin-bottom: 0.25rem;
@@ -269,56 +241,22 @@ import { COMPANY } from "../../lib/company";
 			font-size: 0.85rem;
 			color: var(--c-muted);
 		}
-		.pay {
-			background: var(--c-cream-soft);
-			border: 1px solid var(--c-cream-border);
-			border-radius: var(--radius);
-			padding: 1.2rem 1.4rem;
-		}
-		.pay__warning {
-			background: var(--c-warn-bg);
-			color: var(--c-warn-ink);
-			border-radius: var(--radius-sm);
-			padding: 0.7rem 0.9rem;
-			font-size: 0.85rem;
-			margin: 0 0 1rem;
-		}
-		.pay dl {
-			display: grid;
-			grid-template-columns: 1fr 1fr;
-			gap: 0.75rem 1.5rem;
-			margin: 0;
-		}
-		.pay dt {
-			font-size: 0.76rem;
-			color: var(--c-muted);
-			text-transform: uppercase;
-			letter-spacing: 0.04em;
-		}
-		.pay dd {
-			margin: 0.15rem 0 0;
-			font-weight: 700;
-			font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-			font-size: 0.9rem;
-		}
-		.ref dd {
-			color: var(--c-green-dark);
-			font-size: 1.05rem;
-		}
-		.result ul {
+		.lines {
 			list-style: none;
 			margin: 0 0 1rem;
 			padding: 0 0 0.75rem;
 			border-bottom: 1px solid var(--c-border);
 			font-size: 0.9rem;
 		}
-		.result li {
+		/* The script builds these rows, and Astro's scoped styles only reach
+		   elements that are in the template. */
+		.lines :global(li) {
 			display: flex;
 			justify-content: space-between;
 			gap: 1rem;
 			padding: 0.25rem 0;
 		}
-		.result em {
+		.lines :global(em) {
 			color: var(--c-muted);
 			font-style: normal;
 		}
@@ -335,12 +273,6 @@ import { COMPANY } from "../../lib/company";
 			font-weight: 800;
 			font-size: 1.05rem;
 			color: var(--c-navy);
-		}
-
-		@media (max-width: 560px) {
-			.pay dl {
-				grid-template-columns: 1fr;
-			}
 		}
 	</style>
 </BaseLayout>

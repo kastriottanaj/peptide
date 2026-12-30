@@ -31,9 +31,9 @@ fixed:
    product itself rather than about paperwork, and it is the reason the rest of
    this list exists. Selling research chemicals against invented analytical
    figures is what the repo has called its largest exposure since 2026-07-26.
-2. **§6 — no order confirmation email.** A customer who orders receives nothing
-   in writing. `/bestellung/suchen` and an explicit "note this down" line on the
-   confirmation page are damage control, not a substitute.
+2. ~~**§6 — no order confirmation email**~~ — built 2026-08-15, and since
+   2026-12-30 the customer is also told when the money arrives and when a parcel
+   leaves. A test order against production is still owed.
 3. **§2 — the legal pages are incomplete and unreviewed**: no register number,
    no VAT ID, no Art. 27 DSGVO representative, and a `PMB` address that may not
    be a *ladungsfähige Anschrift*. All four still carry `draft` and `noindex`.
@@ -231,15 +231,16 @@ lab-verified analytical data before anything is sold.
 - [ ] COA documents available
 - [ ] `demo` flags removed
 
-## 6. Order confirmation email — BUILT 2026-08-15
+## 6. Order emails — BUILT 2026-08-15, extended 2026-12-30
 
 Deferred on 2026-07-27, and shipped once the shop began trading. Design:
-[specs/2026-08-15-order-confirmation-email.md](specs/2026-08-15-order-confirmation-email.md).
+[specs/2026-08-15-order-confirmation-email.md](specs/2026-08-15-order-confirmation-email.md)
+and [specs/2026-12-30-order-steps.md](specs/2026-12-30-order-steps.md).
 
 An `order.placed` subscriber sends the customer the order number, the itemised
-lines, the totals, the bank details and the payment reference. **One item below
-is still open — SPF/DKIM/DMARC — and until it is done the mail may land in
-spam, which for this email is close to not sending it.**
+lines, the totals, the bank details and the payment reference. Two more emails
+follow when the payment is captured and when a parcel is marked as shipped. What
+triggers what is in [checkout.md](checkout.md).
 
 Why it is a launch blocker rather than a nice-to-have: payment is bank transfer,
 and the payment reference exists **only on the confirmation page**. A customer
@@ -265,8 +266,10 @@ What it needs:
       reference. Refuses to send when the bank details are unset or still
       `PLATZHALTER`: an email instructing a transfer to a placeholder is worse
       than no email.
-- [ ] **SPF, DKIM and DMARC records at Hostinger.** The one thing left. Without
-      them the mail may be filed as spam.
+- [x] ~~SPF, DKIM and DMARC records at Hostinger~~ — published, checked
+      2026-12-30. DMARC only observes so far (`p=none`).
+- [x] ~~`ORDER_ALERT_EMAIL` set in `/srv/peptides/.env`~~ — 2026-12-30, the shop's
+      own mailbox. Unset, nobody is told about a new order or a reported transfer.
 - [ ] Verified end to end against production: place a test order, receive the
       mail, confirm the reference in it matches `metadata->>'bank_reference'`
       on the order.
@@ -287,6 +290,7 @@ prompt to pay at all, and no record for their own accounts.
 
 - [ ] **Rate-limit `/store/order-lookup` before it is publicly reachable.**
       It is an unauthenticated endpoint taking an order number and an email.
+      The same goes for `/store/order-lookup/transfer-report` below it.
       The generic error prevents probing for *which* half was wrong, but nothing
       stops volume. Put Cloudflare (or equivalent) in front of it at deploy time.
 

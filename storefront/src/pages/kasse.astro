@@ -613,13 +613,15 @@ const countries = ORDERS_ENABLED ? await listDeliveryCountries() : [];
 			border-bottom: 1px solid var(--c-border);
 			font-size: 0.85rem;
 		}
-		.sum__lines li {
+		/* The script builds these rows, and Astro's scoped styles only reach
+		   elements that are in the template. */
+		.sum__lines :global(li) {
 			display: flex;
 			justify-content: space-between;
 			gap: 1rem;
 			padding: 0.25rem 0;
 		}
-		.sum__lines em {
+		.sum__lines :global(em) {
 			color: var(--c-muted);
 			font-style: normal;
 		}
