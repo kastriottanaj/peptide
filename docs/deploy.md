@@ -261,6 +261,25 @@ Every format fits the frame; a square picture of about 1200×1200 px on white lo
 best. Visitors download the file exactly as it was uploaded, so keep it below about
 300 KB.
 
+Leave the top 12 % of the picture empty: the product cards put two badges there.
+
+The first six pictures are in the repository, in
+`backend/apps/backend/src/scripts/product-pictures`. They are computer-generated and
+show a label design, not the goods, which is why the product page says "Abbildung
+ähnlich". This script gives every product without a picture its own and leaves the
+others alone. The release has no `.env` of its own, so systemd passes the settings:
+
+```bash
+systemd-run --pipe --wait --collect --uid=medusa \
+  -p WorkingDirectory=/srv/peptides/current -p EnvironmentFile=/srv/peptides/.env \
+  -E NODE_ENV=production -E HOME=/var/lib/medusa -E PRODUCT_PICTURES_DRY_RUN=true \
+  /usr/bin/node node_modules/.bin/medusa exec ./src/scripts/add-product-pictures.js \
+  /srv/peptides/repo/backend/apps/backend/src/scripts/product-pictures
+```
+
+If the list is right, run it again without `PRODUCT_PICTURES_DRY_RUN` and deploy once
+more: the shop shows the pictures after that.
+
 ---
 
 ## Routine deploy

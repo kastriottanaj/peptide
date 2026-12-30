@@ -142,39 +142,42 @@ const seo = productSeo(product.handle, {
 	<a href="/produkte/" class="back">← Zurück zum Sortiment</a>
 
 	<article class="detail">
-		<div class="detail__media">
-			{researchCode && <span class="badge badge--code">{researchCode}</span>}
-			{purity && <span class="badge badge--purity">{purity}</span>}
-			{
-				product.thumbnail ? (
-					/*
-					 * The LCP element of this page whenever a thumbnail exists: it is
-					 * the largest thing above the fold on both viewports (460×460 at
-					 * 1366×900, 327×327 starting 230 px down at 390×844) and there is
-					 * exactly one of it, so fetchpriority="high" is the justified case
-					 * rather than a blanket setting. Never lazy.
-					 *
-					 * `.detail__media` is `aspect-ratio: 1 / 1`, so the frame is laid
-					 * out before the image loads and nothing shifts.
-					 */
-					<img
-						src={product.thumbnail}
-						alt={productImageAlt(product, "detail")}
-						loading="eager"
-						fetchpriority="high"
-						decoding="async"
-						width="440"
-						height="440"
-					/>
-				) : (
-					<svg viewBox="0 0 80 100" aria-hidden="true">
-						<rect x="30" y="6" width="20" height="10" rx="2" fill="#c9d3df" />
-						<path d="M28 16h24v70a12 12 0 0 1-24 0V16Z" fill="#d9a441" />
-						<rect x="34" y="24" width="12" height="26" rx="2" fill="#fff" opacity="0.35" />
-					</svg>
-				)
-			}
-		</div>
+		<figure class="detail__figure">
+			<div class="detail__media">
+				{researchCode && <span class="badge badge--code">{researchCode}</span>}
+				{purity && <span class="badge badge--purity">{purity}</span>}
+				{
+					product.thumbnail ? (
+						/*
+						 * The LCP element of this page whenever a thumbnail exists: it is
+						 * the largest thing above the fold on both viewports (460×460 at
+						 * 1366×900, 327×327 starting 230 px down at 390×844) and there is
+						 * exactly one of it, so fetchpriority="high" is the justified case
+						 * rather than a blanket setting. Never lazy.
+						 *
+						 * `.detail__media` is `aspect-ratio: 1 / 1`, so the frame is laid
+						 * out before the image loads and nothing shifts.
+						 */
+						<img
+							src={product.thumbnail}
+							alt={productImageAlt(product, "detail")}
+							loading="eager"
+							fetchpriority="high"
+							decoding="async"
+							width="440"
+							height="440"
+						/>
+					) : (
+						<svg viewBox="0 0 80 100" aria-hidden="true">
+							<rect x="30" y="6" width="20" height="10" rx="2" fill="#c9d3df" />
+							<path d="M28 16h24v70a12 12 0 0 1-24 0V16Z" fill="#d9a441" />
+							<rect x="34" y="24" width="12" height="26" rx="2" fill="#fff" opacity="0.35" />
+						</svg>
+					)
+				}
+			</div>
+			{product.thumbnail && <figcaption>Abbildung ähnlich</figcaption>}
+		</figure>
 
 		<div class="detail__info">
 			<span class="eyebrow">Forschungspeptid</span>
@@ -259,6 +262,14 @@ const seo = productSeo(product.handle, {
 			grid-template-columns: minmax(0, 460px) 1fr;
 			gap: 2.5rem;
 			align-items: start;
+		}
+		.detail__figure {
+			margin: 0;
+		}
+		.detail__figure figcaption {
+			margin-top: 0.5rem;
+			color: var(--c-muted);
+			font-size: 0.8rem;
 		}
 		.detail__media {
 			position: relative;
