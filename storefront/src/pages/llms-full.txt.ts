@@ -9,8 +9,8 @@ import { BUILD_DATE } from "../lib/build-time";
  * `/llms.txt` only points at URLs.
  *
  * Deliberately editorial-only. Prices and stock levels go stale between builds,
- * and the catalog is still placeholder data — a model quoting a fabricated
- * purity figure back at a customer is worse than it not knowing.
+ * and a model quoting an outdated or unconfirmed figure back at a customer is
+ * worse than it not knowing.
  */
 
 const HEADINGS = {

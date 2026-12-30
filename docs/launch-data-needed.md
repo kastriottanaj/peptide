@@ -166,10 +166,8 @@ Never commit them. `.env` is git-ignored and git history is permanent.
 
 ## 3. Catalog — real analytical data
 
-Blocks: honest product pages. Every purity value, COA status and price currently
-in the catalog is **fabricated placeholder data**, tagged `metadata.demo`.
-Publishing invented analytical figures for research chemicals is the item on this
-page with the most exposure attached to it.
+Blocks: stating a purity again, and selling at confirmed prices. Since 2026-12-30
+no product states a purity, and the prices are still the seeded placeholders.
 
 Six products are live. For each you need real numbers from the actual batch:
 
@@ -185,10 +183,11 @@ Six products are live. For each you need real numbers from the actual batch:
 Also needed per product: storage conditions, and whether the withdrawal right is
 excluded for sealed vials (§ 312g Abs. 2 Nr. 3 BGB) — see checklist §4.
 
-**How to apply:** update `backend/apps/backend/src/scripts/seed-peptides.ts` so
-the state is reproducible, rather than editing the admin by hand. Then re-run it
-on the server and redeploy so the static pages pick up the changes. Remove the
-`demo` flag from `metadata` as each product becomes real.
+**How to apply:** enter the purity and the COA file in
+`backend/apps/backend/src/scripts/apply-real-analytics.ts` and run it on the server,
+see [deploy.md](deploy.md#certificates-and-purity). Change prices in the admin: the
+seed script refuses to touch products that are no longer demo records. Then redeploy
+so the static pages pick up the changes.
 
 ---
 

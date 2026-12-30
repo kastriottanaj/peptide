@@ -11,11 +11,10 @@
  *
  * The alt describes what the image *is*, not what the product *claims*. Purity,
  * COA status and research code are attributes of the record, not things visible
- * in a photograph — and the current purity values are fabricated placeholders
- * (see AGENTS.md), so putting them in alt text would assert an analytical result
+ * in a picture, so putting them in alt text would assert an analytical result
  * in a place no one reviews. Nothing here claims a vial, a powder, a laboratory
- * or a certificate either: no product carries an image yet, so the contents of
- * the future photographs are unknown and cannot be described honestly.
+ * or a certificate either: the current pictures are computer-generated and show
+ * a label design, not the goods.
  *
  * When real product photography lands, extend this with the profile fields that
  * come with it (form, view, visible detail) — that is the point of routing every

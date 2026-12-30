@@ -544,6 +544,23 @@ systemctl reload caddy
 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
 ```
 
+### Certificates and purity
+
+`apply-real-analytics` links each certificate to the pack size it covers and decides
+whether a product states a purity. Since 2026-12-30 none does. Enter a value in that
+script once it is confirmed for the lot on sale; until then the product page says
+"nicht angegeben". The next run clears a value typed only into the admin.
+
+```bash
+systemd-run --pipe --wait --collect --uid=medusa \
+  -p WorkingDirectory=/srv/peptides/current -p EnvironmentFile=/srv/peptides/.env \
+  -E NODE_ENV=production -E HOME=/var/lib/medusa -E REAL_ANALYTICS_DRY_RUN=true \
+  /usr/bin/node node_modules/.bin/medusa exec ./src/scripts/apply-real-analytics.js
+```
+
+If the list is right, run it again without `REAL_ANALYTICS_DRY_RUN` and deploy once
+more: the shop shows the change after that.
+
 ### Apply the seven-category catalog expansion
 
 This is an explicit Medusa data operation, not a migration and not an automatic
@@ -621,7 +638,8 @@ priority order:
    They keep a per-page `noindex` from the `draft` prop, so they are not indexed,
    but they *are* publicly reachable — and a German commercial site is required
    to carry a valid Impressum. Fill in the data, then drop the `draft` prop.
-3. **Catalog purity values** are still fabricated and tagged `demo`.
+3. **Catalog prices** are still the seeded placeholders. No product states a
+   purity until one is confirmed, see [Certificates and purity](#certificates-and-purity).
 
 To submit the sitemap now that Google can reach the site, see step 6 in
 [analytics.md](analytics.md).

@@ -69,7 +69,7 @@ const STATIC_ROUTES: Array<Omit<IndexedEntry, "lastModified">> = [
 		path: "/",
 		title: "Peptide kaufen – Forschungspeptide für Labor und Wissenschaft",
 		description:
-			"Forschungspeptide mit dokumentierter Reinheit und Packgrößen für wissenschaftliche und laborinterne Zwecke.",
+			"Forschungspeptide in definierten Packgrößen für wissenschaftliche und laborinterne Zwecke.",
 		changeFrequency: "daily",
 		priority: 1,
 	},

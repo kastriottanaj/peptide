@@ -2,9 +2,9 @@
  * Guards on `/qualitaet-analyse/`, the analytical-documentation page.
  *
  * A page about quality data is the easiest place on the site to acquire a
- * capability the shop does not have. Every purity value in the catalog is
- * still placeholder (AGENTS.md), no laboratory relationship is recorded here,
- * and no accreditation or testing programme exists — so the page may explain
+ * capability the shop does not have. The catalog states no purity until one is
+ * confirmed (AGENTS.md), no laboratory relationship is recorded here, and no
+ * accreditation or testing programme exists — so the page may explain
  * what a COA, an HPLC value or a mass spectrum *is*, and may not assert that
  * anything was tested, certified, guaranteed or independently verified. That
  * distinction is what the claim scan below pins.

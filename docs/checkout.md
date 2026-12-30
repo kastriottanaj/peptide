@@ -242,8 +242,8 @@ The threshold rule uses `item_total` (merchandise after discount). Not
    and `/widerruf` exist and are linked from the mandatory consent checkbox, but
    render company details as visible placeholders and stay `noindex` until
    finalised. See [go-live-checklist.md](go-live-checklist.md).
-4. **Prices and product data are placeholder.** Every purity value, COA status
-   and price is fabricated and must be replaced with real analytical data.
+4. **Prices are placeholder.** They are still the seeded values and need the
+   owner's confirmation. No product states a purity until one is confirmed.
 5. **`pricing.ts` can drift from Medusa.** The tiers and thresholds exist in both
    the storefront (for display) and the backend (for what is charged). Change one,
    change the other.

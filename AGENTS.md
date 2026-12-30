@@ -105,8 +105,12 @@ consumed by an Astro page), gate both.
 - Peptide attributes live in `product.metadata`: `research_code`, `purity`, and `demo`
   marking placeholder records. Variants are pack sizes via the "Packgröße" option, with
   the variant title carrying the size (e.g. `10 mg`).
-- Current catalog data is **placeholder** — every purity value, COA status and price is
-  fabricated and must be replaced with real analytical data before this store goes live.
+- **No product states a purity** (2026-12-30, owner decision) until a value is
+  confirmed for the lot on sale; the product page then says "nicht angegeben".
+  Enter a confirmed value in `src/scripts/apply-real-analytics.ts`, not only in the
+  admin, and do not promise a purity in any other text meanwhile.
+- **Prices are still the seeded placeholders.** The owner has to confirm them before
+  ordering resumes.
 
 ## Storefront — Astro
 
@@ -267,10 +271,9 @@ decision ahead of the blockers in
 [docs/go-live-checklist.md](docs/go-live-checklist.md). Ordering was paused
 again on 2026-12-30 until the business bank account is in place. Most blockers
 are still open: the legal pages still render `[Platzhalter]` company data, and
-**catalog purity values and COA statuses are fabricated** — that last one now
-ships to paying customers, so treat the catalog as customer-facing claims rather
-than demo data. Bank details are configured with an **interim personal Wise
-account** rather than the business account.
+the catalog prices are still the seeded ones. Treat the catalog as
+customer-facing claims rather than demo data. Bank details are configured with
+an **interim personal Wise account** rather than the business account.
 
 Three consequences for any change you make here:
 
