@@ -103,9 +103,8 @@ const jsonLd = [
 			<p>
 				Diese Seite beschreibt den derzeitigen Stand. Der Ablauf für
 				Rücksendungen und Erstattungen ist noch nicht abschließend festgelegt;
-				die verbindlichen Regelungen ergeben sich
-				aus den juristisch geprüften Bedingungen des Shops und nicht aus dieser
-				Seite.
+				maßgeblich sind die <a href="/agb/">AGB</a> und die Angaben unter{" "}
+				<a href="/widerruf/">Widerruf und Retouren</a>, nicht diese Seite.
 			</p>
 		</aside>
 
@@ -276,10 +275,12 @@ const jsonLd = [
 			font-size: 0.9rem;
 			color: var(--c-muted);
 		}
+		.draft a,
 		.section a {
 			color: var(--c-green-dark);
 			font-weight: 600;
 		}
+		.draft a:focus-visible,
 		.section a:focus-visible,
 		.btn:focus-visible {
 			outline: 2px solid var(--c-green);
