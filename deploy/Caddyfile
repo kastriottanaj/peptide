@@ -95,17 +95,33 @@ www.{$SITE_DOMAIN} {
 # own login. noindex keeps it out of search results either way.
 api.{$SITE_DOMAIN} {
 	import security_headers
-	header X-Robots-Tag "noindex, nofollow"
 
-	# The dashboard is reachable here too — it is the same Node process — but it
-	# has one home, admin.{$SITE_DOMAIN}. Two working admin URLs means two sets
-	# of bookmarks and two things to remember to lock down. 302, not 301: a
-	# permanent redirect for an internal path is cached in browsers long after
-	# anyone wants to undo it.
-	@admin path /app /app/*
-	redir @admin https://admin.{$SITE_DOMAIN}{uri} 302
+	# Exports from the admin. Medusa links them here, but the login that protects
+	# them is a cookie of the admin hostname.
+	handle /static/private-* {
+		redir https://admin.{$SITE_DOMAIN}{uri} 302
+	}
 
-	reverse_proxy 127.0.0.1:9000
+	# Product pictures. Read from disk, so the shop keeps its pictures while
+	# Medusa restarts. No noindex: the image sitemap lists them.
+	handle_path /static/* {
+		root * /var/lib/peptides/static
+		file_server
+	}
+
+	handle {
+		header X-Robots-Tag "noindex, nofollow"
+
+		# The dashboard is reachable here too — it is the same Node process — but it
+		# has one home, admin.{$SITE_DOMAIN}. Two working admin URLs means two sets
+		# of bookmarks and two things to remember to lock down. 302, not 301: a
+		# permanent redirect for an internal path is cached in browsers long after
+		# anyone wants to undo it.
+		@admin path /app /app/*
+		redir @admin https://admin.{$SITE_DOMAIN}{uri} 302
+
+		reverse_proxy 127.0.0.1:9000
+	}
 }
 
 # ---------------------------------------------------------------------------
@@ -124,7 +140,19 @@ admin.{$SITE_DOMAIN} {
 	import security_headers
 	header X-Robots-Tag "noindex, nofollow"
 
-	redir / /app 302
+	# Exports can hold customer data, so Medusa has to confirm the login first.
+	handle /static/private-* {
+		forward_auth 127.0.0.1:9000 {
+			uri /admin/users/me
+		}
+		uri strip_prefix /static
+		root * /run/medusa-private
+		file_server
+	}
 
-	reverse_proxy 127.0.0.1:9000
+	handle {
+		redir / /app 302
+
+		reverse_proxy 127.0.0.1:9000
+	}
 }

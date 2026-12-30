@@ -131,11 +131,15 @@ const available = isProductAvailable(product);
 		text-decoration: none;
 		color: inherit;
 	}
+	/* A box with an aspect ratio still grows with its content. The row and the
+	   zero minimum stop a portrait picture from stretching the card. */
 	.pcard__media {
 		position: relative;
 		aspect-ratio: 1 / 1;
+		min-height: 0;
 		background: linear-gradient(180deg, var(--c-surface), var(--c-surface-2));
 		display: grid;
+		grid-template-rows: minmax(0, 1fr);
 		place-items: center;
 		padding: 1rem;
 	}

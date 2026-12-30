@@ -37,6 +37,12 @@ StateDirectory=medusa
 Environment=HOME=/var/lib/medusa
 Environment=XDG_CONFIG_HOME=/var/lib/medusa/.config
 
+# Files from the admin; medusa-config.ts and the Caddyfile name the same paths.
+# /var/lib/peptides/static keeps the product pictures. /run/medusa-private holds
+# exports with customer data: in memory only, and gone when the service stops.
+StateDirectory=peptides/static
+RuntimeDirectory=medusa-private
+
 # Bind to loopback only. Caddy is the only thing that should reach Medusa, and
 # binding 0.0.0.0 would expose the admin API directly on the public interface —
 # ufw would be the only thing standing in front of it.

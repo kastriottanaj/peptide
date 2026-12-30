@@ -126,13 +126,15 @@ function redisModules(): ConfigModule['modules'] {
 }
 
 /**
- * Keep uploaded product media outside immutable releases.
+ * Keep files from the admin outside immutable releases.
  *
  * The local provider defaults to process.cwd()/static. Production runs from a
  * read-only generated server, so relying on that default makes every upload
  * fail and would lose media on release replacement even if writes succeeded.
- * The deploy creates a persistent state directory and exposes it through the
- * generated server's `static` symlink.
+ *
+ * In production, `deploy/medusa.service` creates both directories and Caddy
+ * serves them (`deploy/Caddyfile`): product pictures to everyone, private files
+ * such as order exports only to a logged-in admin.
  */
 function fileModule(): NonNullable<ConfigModule['modules']> {
   const uploadDir =
@@ -147,8 +149,8 @@ function fileModule(): NonNullable<ConfigModule['modules']> {
   if (isProduction && uploadDir !== '/var/lib/peptides/static') {
     throw new MedusaError(
       MedusaError.Types.INVALID_ARGUMENT,
-      'FILE_UPLOAD_DIR must be /var/lib/peptides/static in production so media ' +
-        'stays in the backed-up runtime state directory.'
+      'FILE_UPLOAD_DIR must be /var/lib/peptides/static in production, the ' +
+        'directory that medusa.service creates and Caddy serves.'
     )
   }
   if (isProduction && backendUrl !== 'https://api.peptideeinkaufen.de/static') {
@@ -168,6 +170,8 @@ function fileModule(): NonNullable<ConfigModule['modules']> {
             id: 'local',
             options: {
               upload_dir: uploadDir,
+              // Unset in development, where Medusa serves its default directory.
+              private_upload_dir: isProduction ? '/run/medusa-private' : undefined,
               backend_url: backendUrl,
             },
           },

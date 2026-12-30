@@ -544,10 +544,13 @@ const iconPaths: Record<string, string[]> = {
 			font-size: 1.25rem;
 			font-weight: 850;
 		}
+		/* Keeps its shape for any picture format, see ProductCard.astro. */
 		.spotlight__media {
 			display: grid;
+			grid-template-rows: minmax(0, 1fr);
 			place-items: center;
 			min-width: 0;
+			min-height: 0;
 			aspect-ratio: 1 / 1.15;
 			padding: 0.75rem;
 			border-radius: var(--radius-sm);

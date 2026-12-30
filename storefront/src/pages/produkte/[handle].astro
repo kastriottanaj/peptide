@@ -265,8 +265,11 @@ const seo = productSeo(product.handle, {
 			background: linear-gradient(180deg, var(--c-surface), var(--c-surface-2));
 			border: 1px solid var(--c-border);
 			border-radius: var(--radius);
+			/* Keeps its shape for any picture format, see ProductCard.astro. */
 			aspect-ratio: 1 / 1;
+			min-height: 0;
 			display: grid;
+			grid-template-rows: minmax(0, 1fr);
 			place-items: center;
 			padding: 2rem;
 		}
