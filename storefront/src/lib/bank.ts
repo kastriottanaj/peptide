@@ -1,28 +1,55 @@
 /**
- * Bank details shown on the order confirmation for the Banküberweisung flow.
+ * How the order pages present the Banküberweisung.
  *
- * These are configuration, never source: they come from PUBLIC_BANK_* in
- * `storefront/.env`. The business bank account is still being opened
- * (see docs/specs/2026-07-26-checkout-workflow.md), so the defaults below are
- * obvious placeholders and `bankDetailsArePlaceholder()` lets the confirmation
- * page warn instead of showing a customer an IBAN that does not exist.
+ * The account itself is not part of the storefront: the backend sends it along
+ * with an order, and this module only shows it. Nothing under `storefront/` may
+ * read the `PUBLIC_BANK_*` settings, because whatever a static build reads ends
+ * up in a page anyone can open. `bank.test.ts` holds that line.
  */
 
-import { referenceForDisplayId } from "./bank-reference";
+// Explicit extension: this module is loaded directly by `node --test`, which
+// does not resolve extensionless specifiers. Same reason as in `links.ts`.
+import { referenceForDisplayId } from "./bank-reference.ts";
 
-const PLACEHOLDER = "PLATZHALTER";
+/** What the backend sends with an order. See `lib/order-email/config.ts` there. */
+export interface BankDetails {
+	accountHolder: string;
+	iban: string;
+	bic: string;
+	bankName: string;
+}
 
-export const BANK_DETAILS = {
-	accountHolder: import.meta.env.PUBLIC_BANK_ACCOUNT_HOLDER ?? PLACEHOLDER,
-	iban: import.meta.env.PUBLIC_BANK_IBAN ?? PLACEHOLDER,
-	bic: import.meta.env.PUBLIC_BANK_BIC ?? PLACEHOLDER,
-	bankName: import.meta.env.PUBLIC_BANK_NAME ?? PLACEHOLDER,
-};
+const FIELDS: Array<[selector: string, key: keyof BankDetails]> = [
+	["[data-bank-holder]", "accountHolder"],
+	["[data-bank-iban]", "iban"],
+	["[data-bank-bic]", "bic"],
+	["[data-bank-name]", "bankName"],
+];
 
-export function bankDetailsArePlaceholder(): boolean {
-	return Object.values(BANK_DETAILS).some(
-		(value) => !value || value === PLACEHOLDER,
-	);
+/**
+ * Fill the payment block of an order page.
+ *
+ * `null` means there is no account to show, because none is configured or the
+ * request failed. The block then says so and asks the customer not to transfer
+ * yet: empty fields on their own would look like a page that is still loading.
+ */
+export function showBankDetails(root: ParentNode, bank: BankDetails | null): void {
+	for (const [selector, key] of FIELDS) {
+		const field = root.querySelector<HTMLElement>(selector);
+		if (field) field.textContent = bank ? bank[key] : "—";
+	}
+
+	const missing = root.querySelector<HTMLElement>("[data-bank-missing]");
+	if (missing) missing.hidden = Boolean(bank);
+
+	const payee = root.querySelector<HTMLElement>("[data-bank-payee]");
+	if (payee) {
+		const holder = bank?.accountHolder;
+		const company = payee.dataset.company;
+		const differs = holder && company && payeeDiffersFromCompany(holder, company);
+		payee.textContent = differs ? payeeExplanation(company) : "";
+		payee.hidden = !differs;
+	}
 }
 
 /**
@@ -33,17 +60,16 @@ export function bankDetailsArePlaceholder(): boolean {
  * company name — gets the transfer rejected by their bank. Both are avoidable
  * by saying who the payee is, so the pages say it.
  *
- * Derived rather than configured, and therefore **self-retiring**: the day
- * `PUBLIC_BANK_ACCOUNT_HOLDER` becomes the company account, this returns false
- * and the explanation disappears from every page at once. Nothing has to
- * remember to remove it.
+ * Derived rather than configured, and therefore **self-retiring**: the day the
+ * account holder becomes the company, this returns false and the explanation
+ * disappears from both pages at once. Nothing has to remember to remove it.
  */
-export function payeeDiffersFromCompany(companyName: string | null): boolean {
-	if (!companyName) return false;
-	if (bankDetailsArePlaceholder()) return false;
-
+export function payeeDiffersFromCompany(
+	accountHolder: string,
+	companyName: string,
+): boolean {
 	const normalise = (value: string) => value.trim().toLowerCase();
-	return normalise(BANK_DETAILS.accountHolder) !== normalise(companyName);
+	return normalise(accountHolder) !== normalise(companyName);
 }
 
 /**

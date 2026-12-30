@@ -510,10 +510,9 @@ The gate came off on 2026-07-29, **before** the hard blockers in
 crawlable, so these are now live exposures rather than pre-launch tasks. In
 priority order:
 
-1. **Bank details.** The four `PUBLIC_BANK_*` values in `/srv/peptides/.env` are
-   empty, so an order confirmation shows no account to pay into. A customer can
-   order right now and has no way to pay. Set them and redeploy — the storefront
-   is static, so the values only reach the page on a rebuild.
+1. **Bank details.** An interim account is configured, and ordering is paused
+   until the business account replaces it (checklist §1). To switch, set the four
+   `PUBLIC_BANK_*` values in `/srv/peptides/.env` and deploy.
 2. **Company data on the legal pages.** All four still render `[Platzhalter]`.
    They keep a per-page `noindex` from the `draft` prop, so they are not indexed,
    but they *are* publicly reachable — and a German commercial site is required

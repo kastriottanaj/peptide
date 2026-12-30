@@ -4,6 +4,7 @@ import {
   displayIdForReference,
   referenceForDisplayId,
 } from "../../../lib/bank-reference";
+import { bankDetailsForCustomer } from "../../../lib/order-email/config";
 
 /**
  * Guest order lookup by order number + email.
@@ -128,6 +129,7 @@ export async function POST(req: MedusaRequest, res: MedusaResponse) {
           total: item.total,
         })),
       },
+      bank: bankDetailsForCustomer(logger),
     });
   } catch (error) {
     logger.error(`Order lookup failed: ${error}`);

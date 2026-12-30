@@ -1,15 +1,6 @@
 ---
 import BaseLayout from "../../layouts/BaseLayout.astro";
-import {
-	BANK_DETAILS,
-	bankDetailsArePlaceholder,
-	payeeDiffersFromCompany,
-	payeeExplanation,
-} from "../../lib/bank";
 import { COMPANY } from "../../lib/company";
-
-const placeholderBank = bankDetailsArePlaceholder();
-const payeeNeedsExplaining = payeeDiffersFromCompany(COMPANY.name);
 ---
 
 <BaseLayout
@@ -47,30 +38,20 @@ const payeeNeedsExplaining = payeeDiffersFromCompany(COMPANY.name);
 			<p class="status" data-r-date></p>
 
 			<div class="pay">
-				{/* Same correction as on the confirmation page: the placeholder check
-				    proves the bank details are placeholders, not that an account is
-				    being set up. */}
-				{
-					placeholderBank && (
-						<p class="pay__warning">
-							<strong>Hinweis:</strong> Die unten gezeigten Bankdaten sind
-							Platzhalter — bitte noch nicht überweisen.
-						</p>
-					)
-				}
+				<p class="pay__warning" role="alert" data-bank-missing hidden>
+					<strong>Bitte noch nicht überweisen.</strong> Die Bankverbindung kann
+					gerade nicht angezeigt werden. Bitte suchen Sie später erneut oder
+					kontaktieren Sie den <a href="/contact/">Support</a>.
+				</p>
 				<dl>
-					<div><dt>Empfänger</dt><dd>{BANK_DETAILS.accountHolder}</dd></div>
-					<div><dt>IBAN</dt><dd>{BANK_DETAILS.iban}</dd></div>
-					<div><dt>BIC</dt><dd>{BANK_DETAILS.bic}</dd></div>
+					<div><dt>Empfänger</dt><dd data-bank-holder></dd></div>
+					<div><dt>IBAN</dt><dd data-bank-iban></dd></div>
+					<div><dt>BIC</dt><dd data-bank-bic></dd></div>
 					<div><dt>Betrag</dt><dd data-r-total></dd></div>
 					<div class="ref"><dt>Verwendungszweck</dt><dd data-r-reference></dd></div>
 				</dl>
 
-				{
-					payeeNeedsExplaining && (
-						<p class="payee">{payeeExplanation(COMPANY.name!)}</p>
-					)
-				}
+				<p class="payee" data-bank-payee data-company={COMPANY.name} hidden></p>
 			</div>
 
 			<h3>Artikel</h3>
@@ -88,6 +69,7 @@ const payeeNeedsExplaining = payeeDiffersFromCompany(COMPANY.name);
 		import { medusa } from "../../lib/medusa";
 		import { formatEur } from "../../lib/pricing";
 		import { summaryLine } from "../../lib/dom";
+		import { showBankDetails, type BankDetails } from "../../lib/bank";
 		import { referenceForDisplayId } from "../../lib/bank-reference";
 
 		const form = document.querySelector<HTMLFormElement>("[data-lookup-form]");
@@ -116,6 +98,10 @@ const payeeNeedsExplaining = payeeDiffersFromCompany(COMPANY.name);
 				"[data-r-subtotal]",
 				"[data-r-discount]",
 				"[data-r-shipping]",
+				"[data-bank-holder]",
+				"[data-bank-iban]",
+				"[data-bank-bic]",
+				"[data-bank-payee]",
 			]) {
 				set(selector, "");
 			}
@@ -138,7 +124,10 @@ const payeeNeedsExplaining = payeeDiffersFromCompany(COMPANY.name);
 			const data = new FormData(form);
 
 			try {
-				const response = await medusa.client.fetch<{ order: any }>(
+				const response = await medusa.client.fetch<{
+					order: any;
+					bank: BankDetails | null;
+				}>(
 					"/store/order-lookup",
 					{
 						method: "POST",
@@ -195,7 +184,10 @@ const payeeNeedsExplaining = payeeDiffersFromCompany(COMPANY.name);
 					);
 				}
 
-				result?.removeAttribute("hidden");
+				if (result) {
+					showBankDetails(result, response.bank);
+					result.removeAttribute("hidden");
+				}
 			} catch {
 				// The API returns one generic message for every failure so the
 				// response cannot be used to probe for valid orders.

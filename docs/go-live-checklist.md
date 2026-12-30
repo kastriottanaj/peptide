@@ -67,7 +67,8 @@ Payment is direct bank transfer only. An **interim personal Wise account** is
 configured, so a confirmation now shows real details and no orange warning.
 This is explicitly a stopgap until the business account exists.
 
-Set in `/srv/peptides/.env` (and `storefront/.env` locally), then rebuild:
+Set in `/srv/peptides/.env` (and `backend/apps/backend/.env` locally), then
+deploy:
 
 ```dotenv
 PUBLIC_BANK_ACCOUNT_HOLDER=   # exactly as registered with the bank

@@ -1,11 +1,12 @@
 /**
  * Whether the order confirmation may be sent, and what bank details it carries.
+ * The two order pages show the same details, through `bankDetailsForCustomer()`.
  *
  * Kept free of Medusa imports so it is directly unit testable, matching the
  * `lib/inbox/config.ts` convention it sits beside.
  */
 
-/** Same placeholder token the storefront's `lib/bank.ts` uses. */
+/** The token an unfinished setup leaves in place of a real value. */
 const PLACEHOLDER = "PLATZHALTER"
 
 function env(name: string): string {
@@ -43,8 +44,8 @@ export type BankDetailsResult =
   | { ok: false; missing: string[] }
 
 /**
- * The same four values the storefront bakes into the confirmation page, read
- * from the same variables on the same env file.
+ * The account customers transfer to. This is the only reader of the four
+ * variables: the storefront build must not use them, `PUBLIC_` prefix or not.
  *
  * A field that is empty or still says `PLATZHALTER` makes the whole set
  * unusable rather than just that field: an email telling a customer to transfer
@@ -73,6 +74,22 @@ export function resolveBankDetails(): BankDetailsResult {
   }
 
   return missing.length ? { ok: false, missing } : { ok: true, details }
+}
+
+/**
+ * The account as an order page may show it, or null when it is not fully
+ * configured. The page then tells the customer not to transfer yet.
+ *
+ * Callers must have found the order first: only its customer needs the account.
+ */
+export function bankDetailsForCustomer(logger: {
+  error: (message: string) => void
+}): BankDetails | null {
+  const bank = resolveBankDetails()
+  if (bank.ok) return bank.details
+
+  logger.error(`Bank details incomplete (${bank.missing.join(", ")}).`)
+  return null
 }
 
 /**
