@@ -2,8 +2,9 @@
 
 Monorepo for the peptides project.
 
-> **⚠️ The shop is trading with known gaps.** Ordering opened 2026-08-15 by
-> explicit decision, with several blockers still open — most sharply that
+> **⚠️ Ordering is paused** (2026-12-30) until the business bank account is in
+> place. The shop took orders from 2026-08-15, by explicit decision and with
+> several blockers still open — most sharply that
 > **every purity value, COA status and price in the catalog is fabricated**,
 > and that no order confirmation email exists, so a customer receives nothing
 > in writing after paying.
@@ -78,9 +79,8 @@ the URLs whose HTML changed to Bing, Yandex and the other participants. Unset me
 key file and no submissions. It is currently unset in production on purpose — see
 [docs/indexnow.md](docs/indexnow.md).
 
-**Ordering is OPEN in production as of 2026-08-15** — real customers can order and
-transfer real money. It was reopened by explicit decision with the legal pages, the
-B2B/B2C decision, the confirmation email and the fabricated catalog data still open.
+**Ordering is PAUSED in production as of 2026-12-30**, by owner decision, until the
+business bank account is in place. The catalog, prices and order lookup stay public.
 One variable governs both apps: `ORDERS_ENABLED` in
 `/srv/peptides/.env`, which the Medusa service reads at runtime and from which
 `deploy.sh` derives the storefront's `PUBLIC_ORDERS_ENABLED`. Unset means closed. Set

@@ -17,13 +17,14 @@ Update it as items land.
 > value down and how to apply it. This file stays the canonical list of *what
 > blocks launch and why*.
 
-> **The shop is trading as of 2026-08-15, with §2, §3, §4, §5 and §6 open.**
-> The site went public on 2026-07-29 and ordering was opened on 2026-08-15, both
-> by explicit owner decision ahead of the items below. Nothing here is a
-> pre-launch task any more: each one is a **live exposure against real customers
-> and real money**, and this file is the record of what was accepted and when.
+> **Ordering is paused as of 2026-12-30**, by owner decision, until the business
+> bank account (§1) is in place. The site went public on 2026-07-29 and took
+> orders from 2026-08-15, both by explicit owner decision ahead of the items
+> below. The site itself stays public, so these remain live exposures rather than
+> pre-launch tasks, and this file is the record of what was accepted and when.
 
-**Open while trading**, in the order that matters if only one gets fixed:
+**Open before ordering resumes**, in the order that matters if only one gets
+fixed:
 
 1. **§5 — every purity value, COA status and price in the catalog is
    fabricated.** This is the only item where the customer is misled about the
@@ -46,12 +47,10 @@ the payee mismatch is explained on the confirmation page. See below.
 
 One mitigation remains:
 
-- ~~**Ordering is closed**~~ — **the shop has been open since 2026-08-15**
-  (`ORDERS_ENABLED=true`). It was closed from 2026-07-30 and was reopened by
-  explicit owner decision **with §2, §3, §4, §5 and §6 still open**. That was
-  the mitigation holding every item below in a dormant state; it is gone, so
-  each one is now live against real customers and real money. See
-  [checkout.md](checkout.md).
+- **Ordering is paused** (`ORDERS_ENABLED=false`, 2026-12-30). It was closed from
+  2026-07-30, open from 2026-08-15, and paused again by explicit owner decision
+  until §1 is settled. While it holds, no new customer can order or be asked for
+  money. See [checkout.md](checkout.md).
 - ~~The four legal pages keep a per-page `noindex`~~ — **removed 2026-08-15 by
   explicit decision.** All four are indexable while still carrying
   `[Platzhalter]` data; the plan is to fill them in in public. They keep the
@@ -97,11 +96,10 @@ the IBAN must never be committed.
 
       All three went live with ordering on 2026-08-15. The first is explained on
       the confirmation page; the other two are not.
-- [x] ~~`ORDERS_ENABLED=true` in `/srv/peptides/.env`~~ — **the shop is open as
-      of 2026-08-15**, by explicit owner decision, with §2, §3, §4, §5 and §6
-      still open. Add-to-cart, the checkout form and cart completion are live
-      and real customers can transfer real money.
-- [ ] Test order against production now that it is open
+- [ ] `ORDERS_ENABLED=true` in `/srv/peptides/.env` — set on 2026-08-15, **turned
+      off again on 2026-12-30** until the business account above is configured.
+      Turn it back on only with the owner's explicit go-ahead.
+- [ ] Test order against production once it is open again
 
 ## 2. Company details — partially filled 2026-08-15
 

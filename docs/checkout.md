@@ -9,21 +9,23 @@ This file is the operational picture.
 
 ---
 
-## Ordering is OPEN (2026-08-15)
+## Ordering is PAUSED (2026-12-30)
 
-**The shop takes real orders and real money.** `ORDERS_ENABLED=true` in
-`/srv/peptides/.env`, so add-to-cart, the checkout form, the `add_to_cart` WebMCP
-tool and `POST /store/carts/:id/complete` are all live.
+**The shop takes no new orders**, by owner decision, until the business bank
+account is in place. `ORDERS_ENABLED=false` in `/srv/peptides/.env`, so
+add-to-cart, the checkout form, the `add_to_cart` WebMCP tool and
+`POST /store/carts/:id/complete` are all off. The catalog and prices stay
+public.
 
-It was closed from 2026-07-30 and reopened by explicit owner decision **with
-go-live-checklist §2, §3, §4, §5 and §6 still open** — most sharply §5, the
-fabricated purity and COA data the catalog still ships, and §6, which means a
-customer receives nothing in writing after paying.
+Orders placed between 2026-08-15 and the pause are not affected: `/bestellung/`
+and `/bestellung/suchen/` still show their payment details.
 
-Closing it again is one value on the server — unset `ORDERS_ENABLED`, then
-deploy; the backend reads it at runtime and `deploy.sh` derives the storefront's
-`PUBLIC_ORDERS_ENABLED` from it, so the two cannot disagree. Never change one
-app without the other. Design:
+Reopening is one value on the server, and only with the owner's explicit
+go-ahead: configure the new account (below), set `ORDERS_ENABLED=true`, then
+deploy. The backend reads the value at runtime and `deploy.sh` derives the
+storefront's `PUBLIC_ORDERS_ENABLED` from it, so the two cannot disagree. A
+restart alone is not enough — the storefront is static. Never change one app
+without the other. Design:
 [specs/2026-07-30-orders-closed.md](specs/2026-07-30-orders-closed.md).
 
 ## Bank details — interim account configured 2026-08-15

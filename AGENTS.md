@@ -261,10 +261,12 @@ read it before touching anything on the server.
 Do not copy deploy scripts or server credentials from the `peptide` project into this
 codebase. That project is read-only prior art; never edit or deploy it from here.
 
-**The storefront is public and trading.** The pre-launch gate was removed on
-2026-07-29 and ordering was opened on 2026-08-15, both by explicit decision
-ahead of the blockers in
-[docs/go-live-checklist.md](docs/go-live-checklist.md). Most are still open: the
+**The storefront is public; ordering is paused.** The pre-launch gate was
+removed on 2026-07-29 and ordering was opened on 2026-08-15, both by explicit
+decision ahead of the blockers in
+[docs/go-live-checklist.md](docs/go-live-checklist.md). Ordering was paused
+again on 2026-12-30 until the business bank account is in place. Most blockers
+are still open: the
 legal pages still render `[Platzhalter]` company data, there is no order
 confirmation email, and **catalog purity values and COA statuses are
 fabricated** — that last one now ships to paying customers, so treat the catalog
@@ -273,15 +275,17 @@ with an **interim personal Wise account** rather than the business account.
 
 Three consequences for any change you make here:
 
-- **Ordering is OPEN** (2026-08-15). `ORDERS_ENABLED=true` in
+- **Ordering is PAUSED** (2026-12-30, owner decision). `ORDERS_ENABLED=false` in
   `/srv/peptides/.env`, so add-to-cart, the checkout form, the `add_to_cart`
-  WebMCP tool and cart completion are all live — **real customers can order and
-  transfer real money.** The switch lives in `storefront/src/lib/shop.ts` and
+  WebMCP tool and cart completion are all off. **Do not reopen it without the
+  owner's explicit go-ahead**; the condition is the business bank account. The
+  switch lives in `storefront/src/lib/shop.ts` and
   `backend/apps/backend/src/api/middlewares.ts`; never change one app without
-  the other. It was reopened by explicit owner decision with
-  [docs/go-live-checklist.md](docs/go-live-checklist.md) §2–§6 still open, so
-  treat anything touching the catalog, checkout, prices or legal pages as
-  changing something a paying customer sees today, not a staging site.
+  the other. The shop took orders from 2026-08-15 until the pause, and
+  `/bestellung/` and `/bestellung/suchen/` still serve those customers. The rest
+  of the site stays public, so treat anything touching the catalog, checkout,
+  prices or legal pages as changing something a customer sees today, not a
+  staging site.
 - **Every page is indexable as of 2026-08-15**, by explicit owner decision — the
   legal pages, `/versand-zahlung/`, `/retouren-reklamation/`, and then the
   transactional and utility routes (`/kasse/`, `/warenkorb/`, `/bestellung/`,
