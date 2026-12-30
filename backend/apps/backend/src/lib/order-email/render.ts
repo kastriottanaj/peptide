@@ -1,22 +1,28 @@
 /**
- * The confirmation email, as text.
+ * The order emails, as text.
  *
  * Pure: an order shape in, a subject and a plain-text body out. No Medusa
  * imports, no environment reads, no clock — so the unit tests pin the exact
  * wording a customer receives rather than approximating it.
  *
- * ## What this message may and may not say
+ * ## What these messages may and may not say
  *
- * It is the only written record of a bank-transfer order, so it must carry
- * everything needed to pay: what was bought, what it costs, where the money
- * goes and which reference matches it to the order.
+ * The confirmation is the only written record of a bank-transfer order, so it
+ * must carry everything needed to pay: what was bought, what it costs, where the
+ * money goes and which reference matches it to the order. The other two report
+ * one thing that has happened: the money arrived, or a parcel was sent.
  *
- * It may not carry anything else. No delivery estimate, no dispatch time, no
+ * None may carry anything else. No delivery estimate, no dispatch time, no
  * response time, no "we will be in touch" — the same rule
  * `operational-claims.test.ts` enforces across the storefront, for the same
  * reason: nothing in this system establishes any of them, and an email is the
  * one artefact a customer keeps and quotes back.
+ *
+ * The alerts at the end go to the owner. They are in English like the rest of
+ * the admin, and carry no customer data: the address may be a private mailbox.
  */
+
+import type { Tracking } from "../order-tracking"
 
 export type OrderLine = {
   title: string
@@ -68,15 +74,19 @@ function line(label: string, value: string): string {
   return `${label}: ${value}`
 }
 
+function itemText(item: Omit<OrderLine, "total">): string {
+  const name = item.variantTitle
+    ? `${item.title} (${item.variantTitle})`
+    : item.title
+  return `  ${item.quantity}x ${name}`
+}
+
 export function renderOrderEmail(input: OrderEmailInput): RenderedEmail {
   const money = (amount: number) => formatMoney(amount, input.currencyCode)
 
-  const items = input.lines.map((item) => {
-    const name = item.variantTitle
-      ? `${item.title} (${item.variantTitle})`
-      : item.title
-    return `  ${item.quantity}x ${name} — ${money(item.total)}`
-  })
+  const items = input.lines.map(
+    (item) => `${itemText(item)} — ${money(item.total)}`,
+  )
 
   const totals = [
     line("Zwischensumme", money(input.itemSubtotal)),
@@ -124,5 +134,106 @@ export function renderOrderEmail(input: OrderEmailInput): RenderedEmail {
   return {
     subject: `Ihre Bestellung Nr. ${input.displayId} — Verwendungszweck ${input.reference}`,
     text,
+  }
+}
+
+/** How the emails after the confirmation end. */
+function statusNote(siteUrl: string): string[] {
+  return [
+    `Den Stand Ihrer Bestellung können Sie jederzeit unter ${siteUrl}/bestellung/suchen/`,
+    "mit Bestellnummer und E-Mail-Adresse abrufen.",
+    "",
+    "Peptide Einkaufen",
+    `${siteUrl}/`,
+  ]
+}
+
+export function renderPaymentEmail(input: {
+  displayId: number
+  reference: string
+  currencyCode: string
+  amount: number
+  siteUrl: string
+}): RenderedEmail {
+  return {
+    subject: `Zahlung eingegangen — Bestellung Nr. ${input.displayId}`,
+    text: [
+      `Ihre Zahlung zur Bestellung Nr. ${input.displayId} ist eingegangen. Vielen Dank.`,
+      "",
+      line("Betrag", formatMoney(input.amount, input.currencyCode)),
+      line("Verwendungszweck", input.reference),
+      "",
+      "Ihre Bestellung ist damit vollständig bezahlt. Bitte überweisen Sie nicht",
+      "erneut.",
+      "",
+      ...statusNote(input.siteUrl),
+    ].join("\n"),
+  }
+}
+
+export function renderShippingEmail(input: {
+  displayId: number
+  /** What this parcel contains, which may be only part of the order. */
+  lines: Array<Omit<OrderLine, "total">>
+  tracking: Tracking[]
+  siteUrl: string
+}): RenderedEmail {
+  const tracking = input.tracking.flatMap(({ number, url }) => [
+    ...(number ? [line("Sendungsnummer", number)] : []),
+    ...(url ? [url] : []),
+  ])
+
+  return {
+    subject: `Versandbestätigung — Bestellung Nr. ${input.displayId}`,
+    text: [
+      `Zu Ihrer Bestellung Nr. ${input.displayId} wurde eine Sendung verschickt.`,
+      "",
+      "INHALT DER SENDUNG",
+      ...input.lines.map(itemText),
+      "",
+      ...(tracking.length ? ["SENDUNGSVERFOLGUNG", ...tracking, ""] : []),
+      ...statusNote(input.siteUrl),
+    ].join("\n"),
+  }
+}
+
+export type OrderAlertInput = {
+  displayId: number
+  reference: string
+  currencyCode: string
+  total: number
+  adminUrl: string
+}
+
+export function renderOrderAlert(input: OrderAlertInput): RenderedEmail {
+  const total = formatMoney(input.total, input.currencyCode)
+
+  return {
+    subject: `New order #${input.displayId} — ${total}`,
+    text: [
+      `Order #${input.displayId} was placed.`,
+      "",
+      line("Total", total),
+      line("Payment reference", input.reference),
+      "",
+      input.adminUrl,
+    ].join("\n"),
+  }
+}
+
+export function renderTransferAlert(input: OrderAlertInput): RenderedEmail {
+  return {
+    subject: `Transfer reported for order #${input.displayId} — ${input.reference}`,
+    text: [
+      `The customer says they have transferred the money for order #${input.displayId}.`,
+      "",
+      line("Total", formatMoney(input.total, input.currencyCode)),
+      line("Payment reference", input.reference),
+      "",
+      "This is not a payment yet. Once the money is in the bank account, capture the",
+      "payment in the admin: that is what confirms it to the customer.",
+      "",
+      input.adminUrl,
+    ].join("\n"),
   }
 }

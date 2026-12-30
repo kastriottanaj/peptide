@@ -1,26 +1,39 @@
 /**
- * The order confirmation email.
+ * The settings and texts of the order emails.
  *
  * Two things are worth pinning here, and they pull against each other:
  *
- *  1. **The message carries everything needed to pay.** It is the only written
- *     record of a bank-transfer order, so a missing IBAN or reference is not a
- *     cosmetic defect — the customer cannot pay, or pays unmatched.
+ *  1. **Each message carries what it is for.** The confirmation is the only
+ *     written record of a bank-transfer order, so a missing IBAN or reference is
+ *     not a cosmetic defect — the customer cannot pay, or pays unmatched.
  *  2. **It carries nothing else.** No delivery estimate, no dispatch time, no
  *     response-time promise. `operational-claims.test.ts` enforces this across
  *     the storefront; an email is worse than a page, because the customer keeps
  *     it and quotes it back.
  */
 
+import { customerTracking } from "../../order-tracking"
 import {
+  adminOrderUrl,
+  orderAlertAddress,
   orderEmailEnabled,
   resolveBankDetails,
   siteUrl,
 } from "../config"
-import { formatMoney, renderOrderEmail, type OrderEmailInput } from "../render"
+import {
+  formatMoney,
+  renderOrderAlert,
+  renderOrderEmail,
+  renderPaymentEmail,
+  renderShippingEmail,
+  renderTransferAlert,
+  type OrderEmailInput,
+} from "../render"
 
 const KEYS = [
   "ORDER_EMAIL_ENABLED",
+  "ORDER_ALERT_EMAIL",
+  "PUBLIC_MEDUSA_BACKEND_URL",
   "PUBLIC_BANK_ACCOUNT_HOLDER",
   "PUBLIC_BANK_IBAN",
   "PUBLIC_BANK_BIC",
@@ -66,6 +79,26 @@ describe("orderEmailEnabled", () => {
     process.env.INBOX_SMTP_ENABLED = "true"
     expect(orderEmailEnabled()).toBe(false)
     delete process.env.INBOX_SMTP_ENABLED
+  })
+})
+
+describe("orderAlertAddress", () => {
+  it("is null until an address is set", () => {
+    expect(orderAlertAddress()).toBeNull()
+    process.env.ORDER_ALERT_EMAIL = " "
+    expect(orderAlertAddress()).toBeNull()
+    process.env.ORDER_ALERT_EMAIL = "owner@example.org"
+    expect(orderAlertAddress()).toBe("owner@example.org")
+  })
+})
+
+describe("adminOrderUrl", () => {
+  it("points at the configured backend, and at production by default", () => {
+    expect(adminOrderUrl("order_1")).toBe(
+      "https://api.peptideeinkaufen.de/app/orders/order_1",
+    )
+    process.env.PUBLIC_MEDUSA_BACKEND_URL = "http://localhost:9000/"
+    expect(adminOrderUrl("order_1")).toBe("http://localhost:9000/app/orders/order_1")
   })
 })
 
@@ -183,13 +216,91 @@ describe("renderOrderEmail", () => {
     expect(text).toContain("12,50")
   })
 
-  it("points at the lookup page so a lost email is recoverable", () => {
-    const { text } = renderOrderEmail(INPUT)
-    expect(text).toContain("https://peptideeinkaufen.de/bestellung/suchen/")
+  it("formats money the way the storefront does", () => {
+    // Same locale and style as Intl.NumberFormat("de-DE", …) on the pages, so
+    // the figure in the inbox matches the figure on the confirmation page.
+    expect(formatMoney(154.7, "eur")).toMatch(/154,70/);
+    expect(formatMoney(154.7, "eur")).toMatch(/€/);
+  })
+})
+
+const PAYMENT = {
+  displayId: 42,
+  reference: "PE-Y4KZFA",
+  currencyCode: "eur",
+  amount: 154.7,
+  siteUrl: "https://peptideeinkaufen.de",
+}
+
+const PARCEL = {
+  displayId: 42,
+  lines: [{ title: "BPC-157", variantTitle: "10 mg", quantity: 2 }],
+  tracking: [],
+  siteUrl: "https://peptideeinkaufen.de",
+}
+
+describe("renderPaymentEmail", () => {
+  it("names the order, the amount and the reference, and asks for nothing more", () => {
+    const { subject, text } = renderPaymentEmail(PAYMENT)
+    expect(subject).toBe("Zahlung eingegangen — Bestellung Nr. 42")
+    expect(text).toContain("154,70")
+    expect(text).toContain("PE-Y4KZFA")
+    expect(text).toContain("vollständig bezahlt")
+    // Nothing a customer could pay a second time with.
+    expect(text).not.toMatch(/IBAN|BIC/)
+  })
+})
+
+describe("renderShippingEmail", () => {
+  it("lists the contents and no tracking section when nothing was entered", () => {
+    const { subject, text } = renderShippingEmail(PARCEL)
+    expect(subject).toBe("Versandbestätigung — Bestellung Nr. 42")
+    expect(text).toContain("2x BPC-157 (10 mg)")
+    expect(text).not.toMatch(/sendungsnummer|sendungsverfolgung/i)
+  })
+
+  it("gives every tracking number and link that was entered", () => {
+    const { text } = renderShippingEmail({
+      ...PARCEL,
+      tracking: [
+        { number: "123", url: "https://example.org/123" },
+        { number: "456", url: null },
+      ],
+    })
+    expect(text).toContain("Sendungsnummer: 123\nhttps://example.org/123\nSendungsnummer: 456")
+  })
+})
+
+describe("customerTracking", () => {
+  it("drops the `#` the admin form stores for an empty link", () => {
+    expect(customerTracking([{ tracking_number: "123", tracking_url: "#" }])).toEqual([
+      { number: "123", url: null },
+    ])
+  })
+
+  it("accepts only a web address as a link", () => {
+    expect(
+      customerTracking([{ tracking_number: "1", tracking_url: "javascript:alert(1)" }]),
+    ).toEqual([{ number: "1", url: null }])
+  })
+
+  it("leaves out a label with nothing to show", () => {
+    expect(customerTracking([{ tracking_number: " ", tracking_url: "#" }])).toEqual([])
+    expect(customerTracking(null)).toEqual([])
+  })
+})
+
+describe.each([
+  ["confirmation", () => renderOrderEmail(INPUT)],
+  ["payment", () => renderPaymentEmail(PAYMENT)],
+  ["shipping", () => renderShippingEmail(PARCEL)],
+])("the %s email", (_name, render) => {
+  it("points at the lookup page, so a lost email is recoverable", () => {
+    expect(render().text).toContain("https://peptideeinkaufen.de/bestellung/suchen/")
   })
 
   it("makes no claim the shop cannot keep", () => {
-    const { text } = renderOrderEmail(INPUT)
+    const { text } = render()
     // The same families operational-claims.test.ts bans on the storefront.
     expect(text).not.toMatch(/werktage?n?\s+(nach|ab)/i)
     expect(text).not.toMatch(/(zustellung|lieferung|versand)\s+(in|innerhalb|binnen)\s+\d/i)
@@ -197,11 +308,29 @@ describe("renderOrderEmail", () => {
     expect(text).not.toMatch(/innerhalb von \d+\s*(stunden|tagen)/i)
     expect(text).not.toMatch(/garantie/i)
   })
+})
 
-  it("formats money the way the storefront does", () => {
-    // Same locale and style as Intl.NumberFormat("de-DE", …) on the pages, so
-    // the figure in the inbox matches the figure on the confirmation page.
-    expect(formatMoney(154.7, "eur")).toMatch(/154,70/);
-    expect(formatMoney(154.7, "eur")).toMatch(/€/);
+describe("the owner's alerts", () => {
+  const ALERT = {
+    displayId: 42,
+    reference: "PE-Y4KZFA",
+    currencyCode: "eur",
+    total: 154.7,
+    adminUrl: "https://api.peptideeinkaufen.de/app/orders/order_1",
+  }
+
+  it.each([
+    ["new order", renderOrderAlert],
+    ["reported transfer", renderTransferAlert],
+  ])("%s: names the order, amount and reference, and links to it", (_name, render) => {
+    const { subject, text } = render(ALERT)
+    expect(subject).toContain("#42")
+    for (const required of ["154,70", "PE-Y4KZFA", ALERT.adminUrl]) {
+      expect(text).toContain(required)
+    }
+  })
+
+  it("does not present a reported transfer as a payment", () => {
+    expect(renderTransferAlert(ALERT).text).toContain("This is not a payment yet.")
   })
 })

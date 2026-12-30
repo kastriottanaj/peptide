@@ -2,17 +2,13 @@ import type { SubscriberArgs, SubscriberConfig } from "@medusajs/framework"
 import { ContainerRegistrationKeys, Modules } from "@medusajs/framework/utils"
 
 import { referenceForDisplayId } from "../lib/bank-reference"
-import { requireSendingEnabled } from "../lib/inbox/reply"
-// Importing this does not load a mail library: `smtp.ts` imports nodemailer
-// lazily inside `createMailSender`, so a backend that never sends never pays
-// for one. `reply.ts` likewise takes only types from it.
-import { createMailSender } from "../lib/inbox/smtp"
 import {
   orderEmailEnabled,
   resolveBankDetails,
   siteUrl,
 } from "../lib/order-email/config"
 import { renderOrderEmail } from "../lib/order-email/render"
+import { sendOrderMail } from "../lib/order-email/send"
 
 /**
  * Sends the customer the only written record of their order.
@@ -116,50 +112,25 @@ export default async function orderConfirmationEmailHandler({
     siteUrl: siteUrl(),
   })
 
-  // Reuses the inbox transport, and with it a posture already settled there:
-  // TLS verification non-negotiable, no attachments, no HTML, no file or URL
-  // access, and no SMTP conversation in the logs.
-  let smtp
-  try {
-    smtp = requireSendingEnabled()
-  } catch (error) {
-    logger.error(
-      `Order ${data.id}: ORDER_EMAIL_ENABLED is set but SMTP is not usable — ${error}`,
-    )
-    return
-  }
+  const sent = await sendOrderMail(logger, {
+    label: `Order ${order.id}: confirmation email`,
+    id: `order-${order.id}`,
+    to: order.email,
+    ...message,
+  })
+  // Left unmarked on purpose, so a redelivery of the event can try again.
+  if (!sent) return
 
-  const sender = await createMailSender(smtp)
-
-  try {
-    const result = await sender.send({
-      to: order.email,
-      subject: message.subject,
-      text: message.text,
-      messageId: `<order-${order.id}@peptideeinkaufen.de>`,
-    })
-
-    // Written only after the server accepted it. Marking first would turn a
-    // transient SMTP failure into a customer who never gets the message and
-    // never will, because the replay is now suppressed.
-    //
-    // Only this key is passed: Medusa merges a metadata object into the stored
-    // record, so `bank_reference` written by the sibling subscriber survives
-    // regardless of which of the two lands second.
-    await orderModule.updateOrders(order.id, {
-      metadata: { confirmation_email_sent_at: new Date().toISOString() },
-    })
-
-    logger.info(
-      `Order ${order.id}: confirmation sent to ${order.email} ` +
-        `(reference ${reference}, ${result.accepted} recipient(s) accepted).`,
-    )
-  } catch (error) {
-    // Left unmarked on purpose, so a redelivery of the event can try again.
-    logger.error(`Order ${data.id}: confirmation email failed — ${error}`)
-  } finally {
-    await sender.close()
-  }
+  // Written only after the server accepted it. Marking first would turn a
+  // transient SMTP failure into a customer who never gets the message and
+  // never will, because the replay is now suppressed.
+  //
+  // Only this key is passed: Medusa merges a metadata object into the stored
+  // record, so `bank_reference` written by the sibling subscriber survives
+  // regardless of which of the two lands second.
+  await orderModule.updateOrders(order.id, {
+    metadata: { confirmation_email_sent_at: new Date().toISOString() },
+  })
 }
 
 export const config: SubscriberConfig = {

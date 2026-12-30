@@ -1,6 +1,7 @@
 /**
- * Whether the order confirmation may be sent, and what bank details it carries.
- * The two order pages show the same details, through `bankDetailsForCustomer()`.
+ * Which order emails may be sent, where they point, and what bank details the
+ * confirmation carries. The two order pages show the same details, through
+ * `bankDetailsForCustomer()`.
  *
  * Kept free of Medusa imports so it is directly unit testable, matching the
  * `lib/inbox/config.ts` convention it sits beside.
@@ -14,7 +15,8 @@ function env(name: string): string {
 }
 
 /**
- * The switch, deliberately **not** `INBOX_SMTP_ENABLED`.
+ * The switch for every email a customer gets about their order: confirmation,
+ * payment received, parcel shipped. Deliberately **not** `INBOX_SMTP_ENABLED`.
  *
  * That variable's own documentation says reading mail and sending mail are
  * different risks and different decisions, and that an inbox which has been
@@ -30,6 +32,15 @@ function env(name: string): string {
  */
 export function orderEmailEnabled(): boolean {
   return env("ORDER_EMAIL_ENABLED").toLowerCase() === "true"
+}
+
+/**
+ * Where the owner is told about new orders, or null when no address is set.
+ *
+ * Separate from `ORDER_EMAIL_ENABLED`, which is about writing to customers.
+ */
+export function orderAlertAddress(): string | null {
+  return env("ORDER_ALERT_EMAIL") || null
 }
 
 export type BankDetails = {
@@ -102,4 +113,14 @@ export function bankDetailsForCustomer(logger: {
 export function siteUrl(): string {
   const configured = env("PUBLIC_SITE_URL")
   return (configured || "https://peptideeinkaufen.de").replace(/\/+$/, "")
+}
+
+/**
+ * One order in the admin, for the link in an alert. The API host redirects
+ * `/app` to wherever the dashboard lives.
+ */
+export function adminOrderUrl(orderId: string): string {
+  const backend =
+    env("PUBLIC_MEDUSA_BACKEND_URL") || "https://api.peptideeinkaufen.de"
+  return `${backend.replace(/\/+$/, "")}/app/orders/${orderId}`
 }
