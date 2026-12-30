@@ -48,7 +48,7 @@ const principles = [
 	},
 	{
 		title: "Klare Produktangaben",
-		body: "Jede Produktseite nennt Packgröße, angegebene Reinheit und den Zertifikatsstatus. Fehlt eine Angabe, bleibt das Feld leer — es wird nicht mit einem Näherungswert gefüllt.",
+		body: "Jede Produktseite nennt Packgröße und Zertifikatsstatus. Fehlt eine Angabe, etwa zur Reinheit, ist sie als nicht angegeben gekennzeichnet — sie wird nicht durch einen Näherungswert ersetzt.",
 	},
 	{
 		title: "Nachvollziehbare Preise",
@@ -71,7 +71,7 @@ const principles = [
 const steps = [
 	{
 		title: "1. Produkt prüfen",
-		body: "Auf der Produktseite finden Sie die verfügbaren Packgrößen, die angegebene Reinheit, den Zertifikatsstatus und den Preis je Packgröße. Der Peptid-Rechner unterstützt bei Rekonstitution und Aliquotierung.",
+		body: "Auf der Produktseite finden Sie die verfügbaren Packgrößen, den Zertifikatsstatus und den Preis je Packgröße. Der Peptid-Rechner unterstützt bei Rekonstitution und Aliquotierung.",
 	},
 	{
 		title: "2. Bestellung",
@@ -253,10 +253,9 @@ const jsonLd = [
 		<section class="section" id="dokumentation">
 			<h2>Produktangaben und Dokumentation</h2>
 			<p>
-				Zu jedem Produkt weisen wir Packgröße, die angegebene Reinheit und den
-				Zertifikatsstatus aus. Was ein Analysezertifikat (COA) aussagt, wie
-				Reinheitsangaben nach HPLC zu lesen sind und wo ihre Grenzen liegen,
-				erklärt der Beitrag{" "}
+				Zu jedem Produkt weisen wir Packgröße und Zertifikatsstatus aus. Was ein
+				Analysezertifikat (COA) aussagt, wie Reinheitsangaben nach HPLC zu lesen
+				sind und wo ihre Grenzen liegen, erklärt der Beitrag{" "}
 				<a href="/wissen/reinheit-und-coa/">Reinheit und COA</a> im
 				Wissensbereich. Hinweise zur sachgerechten Lagerung lyophilisierter
 				Peptide finden Sie{" "}

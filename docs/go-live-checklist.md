@@ -26,11 +26,9 @@ Update it as items land.
 **Open before ordering resumes**, in the order that matters if only one gets
 fixed:
 
-1. **§5 — every purity value, COA status and price in the catalog is
-   fabricated.** This is the only item where the customer is misled about the
-   product itself rather than about paperwork, and it is the reason the rest of
-   this list exists. Selling research chemicals against invented analytical
-   figures is what the repo has called its largest exposure since 2026-07-26.
+1. **§5 — the product data is not confirmed.** The prices are still the seeded
+   placeholders. No product states a purity since 2026-12-30; each one needs a
+   value confirmed for the lot on sale before it can be stated again.
 2. ~~**§6 — no order confirmation email**~~ — built 2026-08-15, and since
    2026-12-30 the customer is also told when the money arrives and when a parcel
    leaves. A test order against production is still owed.
@@ -224,14 +222,16 @@ lawyer, and this product category (research chemicals) carries specific risk.
 
 ## 5. Product data
 
-Every purity value, COA status and price in the catalog is fabricated
-placeholder data, tagged `metadata.demo`. It must be replaced with real,
-lab-verified analytical data before anything is sold.
+No product states a purity since 2026-12-30, by owner decision: the product page
+says "nicht angegeben" until a value is confirmed for the lot on sale. How a
+confirmed value goes in is in [deploy.md](deploy.md#certificates-and-purity). The
+prices are still the seeded placeholders.
 
-- [ ] Real analytical data per product
-- [ ] Real prices
-- [ ] COA documents available
-- [ ] `demo` flags removed
+- [ ] Confirmed analytical data per product
+- [ ] Prices confirmed by the owner
+- [ ] COA documents available for every pack size
+- [x] ~~`demo` flags removed~~ — 2026-08-15, and the demo sentence in the product
+      texts on 2026-12-30.
 
 ## 6. Order emails — BUILT 2026-08-15, extended 2026-12-30
 

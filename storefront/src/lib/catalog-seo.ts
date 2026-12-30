@@ -42,32 +42,32 @@ export const PRODUCT_SEO: Record<string, RouteSeo> = {
 	"bpc-157": {
 		title: "BPC-157 5 mg & 10 mg für Forschung und Analyse",
 		description:
-			"BPC-157 als lyophilisiertes Forschungspeptid in 5 mg und 10 mg mit Angaben zu Reinheit und COA. Produktdetails ansehen!",
+			"BPC-157 als lyophilisiertes Forschungspeptid in 5 mg und 10 mg mit Angaben zu Preis und COA. Produktdetails ansehen!",
 	},
 	retatrutide: {
 		title: "Retatrutide 5 mg, 10 mg & 15 mg für Laborforschung",
 		description:
-			"Retatrutide als lyophilisiertes Forschungspeptid für metabolische Modellforschung mit Angaben zu Reinheit und COA. Produktdetails ansehen!",
+			"Retatrutide als lyophilisiertes Forschungspeptid für metabolische Modellforschung mit Angaben zu Packgrößen und COA. Produktdetails ansehen!",
 	},
 	"ghk-cu": {
 		title: "GHK-Cu 50 mg & 100 mg für Forschung und Analyse",
 		description:
-			"GHK-Cu als Kupfer-Peptid-Komplex für Forschungs- und Analysezwecke mit Angaben zu Reinheit, COA und Packgrößen. Produktdetails ansehen!",
+			"GHK-Cu als Kupfer-Peptid-Komplex für Forschungs- und Analysezwecke mit Angaben zu COA und Packgrößen. Produktdetails ansehen!",
 	},
 	"mots-c": {
 		title: "MOTS-c 10 mg für metabolische Studienmodelle",
 		description:
-			"MOTS-c Forschungspeptid für metabolische Studienmodelle mit Angaben zu Reinheit, COA und Packgröße. Jetzt Produktdetails ansehen!",
+			"MOTS-c Forschungspeptid für metabolische Studienmodelle mit Angaben zu COA und Packgröße. Jetzt Produktdetails ansehen!",
 	},
 	semax: {
 		title: "Semax 30 mg für Neuropeptid-Forschung und Analyse",
 		description:
-			"Semax als Forschungspeptid für Studien zu neuronalen Signalwegen mit Angaben zu Reinheit, COA und Packgröße. Produktdetails ansehen!",
+			"Semax als Forschungspeptid für Studien zu neuronalen Signalwegen mit Angaben zu COA und Packgröße. Produktdetails ansehen!",
 	},
 	"tb-500": {
 		title: "TB-500 5 mg & 10 mg für Forschung und Analyse",
 		description:
-			"TB-500: Überblick zu Reinheit, COA, Packgrößen und ausschließlich laborbezogener Nutzung. Produktinformationen ansehen.",
+			"TB-500: Überblick zu COA, Packgrößen und ausschließlich laborbezogener Nutzung. Produktinformationen ansehen.",
 	},
 };
 
@@ -85,7 +85,7 @@ export const CATEGORY_SEO: Record<string, RouteSeo> = {
 	"neuropeptid-forschung": {
 		title: "Neuropeptid-Forschung kaufen: Semax 30 mg",
 		description:
-			"Informationen zu Forschungspeptiden, Reinheit und Zertifikaten – ausschließlich für Laboranalysen. Jetzt Produktdetails ansehen!",
+			"Informationen zu Forschungspeptiden, Packgrößen und Zertifikaten – ausschließlich für Laboranalysen. Jetzt Produktdetails ansehen!",
 	},
 	"peptid-stacks": {
 		title: "Peptid-Stacks für Forschung und Labor",
@@ -95,17 +95,17 @@ export const CATEGORY_SEO: Record<string, RouteSeo> = {
 	regenerationsforschung: {
 		title: "Regenerationsforschung: Peptide für Labor & Analyse",
 		description:
-			"Forschungspeptide für Regenerationsforschung mit Angaben zu Reinheit und Produktdetails – ausschließlich für Laborzwecke. Jetzt ansehen!",
+			"Forschungspeptide für Regenerationsforschung mit Angaben zu Packgrößen und Produktdetails – ausschließlich für Laborzwecke. Jetzt ansehen!",
 	},
 	"signal-fragmentpeptide": {
 		title: "Signal- & Fragmentpeptide kaufen für die Forschung",
 		description:
-			"Signal- und Fragmentpeptide für Analyse- und Laborzwecke mit klaren Angaben zu Reinheit und Produktdetails. Kategorie ansehen!",
+			"Signal- und Fragmentpeptide für Analyse- und Laborzwecke mit klaren Angaben zu Packgrößen und Produktdetails. Kategorie ansehen!",
 	},
 	"stoffwechsel-forschung": {
 		title: "Stoffwechsel-Forschung: Peptide für Labor & Analyse",
 		description:
-			"Forschungspeptide für Stoffwechsel-Forschung mit Angaben zu Reinheit und Produktdokumentation. Kategorie für Laborzwecke ansehen!",
+			"Forschungspeptide für Stoffwechsel-Forschung mit Angaben zu Packgrößen und Produktdokumentation. Kategorie für Laborzwecke ansehen!",
 	},
 };
 

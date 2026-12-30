@@ -23,10 +23,9 @@ import { WEBMCP_TOOL_LIST } from "../lib/webmcp-tools";
  */
 
 const SUMMARY =
-	"Onlineshop für Forschungspeptide mit dokumentierter Reinheit und definierten " +
-	"Packgrößen. Alle Produkte sind ausschließlich für wissenschaftliche und " +
-	"laborinterne Forschungszwecke bestimmt — nicht für die Anwendung am Menschen " +
-	"oder am Tier.";
+	"Onlineshop für Forschungspeptide in definierten Packgrößen. Alle Produkte " +
+	"sind ausschließlich für wissenschaftliche und laborinterne Forschungszwecke " +
+	"bestimmt — nicht für die Anwendung am Menschen oder am Tier.";
 
 /**
  * The currency is stated because `formatEur` establishes it. The tax treatment

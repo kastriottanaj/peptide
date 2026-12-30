@@ -4,8 +4,8 @@ Monorepo for the peptides project.
 
 > **⚠️ Ordering is paused** (2026-12-30) until the business bank account is in
 > place. The shop took orders from 2026-08-15, by explicit decision and with
-> several blockers still open — most sharply that
-> **every purity value, COA status and price in the catalog is fabricated**.
+> several blockers still open. The catalog prices are still the seeded
+> placeholders, and no product states a purity until a value is confirmed.
 >
 > Payment is direct bank transfer into an **interim personal Wise account**
 > (`PUBLIC_BANK_*` in `.env`, never committed), not the business account; the
@@ -211,10 +211,9 @@ Medusa runs as a systemd service from an atomically swapped release directory.
 bash /srv/peptides/repo/deploy/deploy.sh <commit-sha>
 ```
 
-The storefront is currently **gated** behind HTTP basic auth and `noindex` — the legal
-pages still show placeholder company data and the catalog carries fabricated purity
-values. Opening it up is the last step of
-[docs/go-live-checklist.md](docs/go-live-checklist.md), not a routine change.
+The storefront is **public** and ordering is **paused**. What has to happen before it
+resumes is in [docs/go-live-checklist.md](docs/go-live-checklist.md); reopening it is
+the owner's decision, not a routine change.
 
 Note that the storefront is a static build that fetches the catalog at build time, so a
 product edited in the admin only appears on the site after a redeploy.

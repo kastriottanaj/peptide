@@ -217,8 +217,10 @@ test("the product page resolves documents per pack size with no fallback", () =>
 	assert.match(page, /documentStatuses\.map/);
 	assert.ok(page.includes(NO_DOCUMENT));
 	assert.match(page, /href="\/coa-pruefen\/"/);
-	// purity still renders, but is never presented as document evidence.
+	// purity renders where one is confirmed, and is never presented as document
+	// evidence. Without one the page has to say so rather than show a dash.
 	assert.match(page, /<dt>Reinheit<\/dt>/);
+	assert.ok(page.includes('purity ?? "nicht angegeben"'));
 	assert.ok(!/purity[\s\S]{0,120}Analysedokument/.test(page));
 });
 

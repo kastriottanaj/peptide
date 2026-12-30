@@ -140,8 +140,8 @@ test("alt text uses no 'Bild von' / 'Foto von' filler", () => {
 
 test("alt text asserts no analytical or medical claim", () => {
 	// Purity, COA status and lab activity are attributes of the record, not of
-	// the photograph — and the current purity values are placeholders. Alt text
-	// is not a place to restate them, because nobody reviews it as copy.
+	// the picture. Alt text is not a place to restate them, because nobody
+	// reviews it as copy.
 	const alt = productImageAlt({ title: "Retatrutide" });
 	assert.doesNotMatch(
 		alt,

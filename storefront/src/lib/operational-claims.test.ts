@@ -1,8 +1,8 @@
 /**
  * Site-wide guard on operational claims nothing in this repository supports.
  *
- * Three statements shipped on public pages until 2026-08-01, each asserting a
- * fact that no code, contract or configuration establishes:
+ * Four statements shipped on public pages, each asserting a fact that no code,
+ * contract or configuration establishes:
  *
  * - **Tax treatment.** `llms.txt` told language models "Alle Preise in EUR inkl.
  *   deutscher Umsatzsteuer" while AGB § 4 carried a placeholder, because the
@@ -14,6 +14,8 @@
  * - **Why ordering is off.** `ORDERS_CLOSED_TEXT` said "Der Shop wird gerade
  *   eingerichtet". `ORDERS_ENABLED` is a boolean about whether orders are
  *   accepted; it establishes nothing about the operating company.
+ * - **A documented purity.** `llms.txt` sold peptides "mit dokumentierter
+ *   Reinheit". No product states a purity until one is confirmed (AGENTS.md).
  *
  * `trust-pages.test.ts` pins the same rule for the four trust pages. This file
  * is deliberately broader: it scans **every** built page plus the text routes,
@@ -68,6 +70,10 @@ const BANNED_CLAIMS: Array<[label: string, pattern: RegExp]> = [
 		/wir\s+melden\s+uns|sie\s+erhalten\s+(dann\s+)?(eine\s+)?(nachricht|e-?mail)\s+von\s+uns|senden\s+wir\s+Ihnen\s+(eine\s+)?e-?mail/i,
 	],
 	["a company-formation status", /in\s+Gründung|neu\s+gegründet|Firmengründung/i],
+	[
+		"a documented or tested purity",
+		/(dokumentiert|geprüft|getestet|nachgewiesen|zertifiziert|garantiert)e[nrsm]?\s+reinheit/i,
+	],
 	[
 		// Only an affirmative offer counts. The Datenschutz page says "Ein
 		// Kontaktformular setzen wir nicht ein", which is the correct statement
@@ -124,6 +130,7 @@ test("REGRESSION: the exact strings that shipped are gone from source", () => {
 		"inkl. deutscher Umsatzsteuer",
 		"Zustellung in 1–3 Werktagen",
 		"Der Shop wird gerade eingerichtet",
+		"mit dokumentierter Reinheit",
 	];
 
 	const offenders: string[] = [];

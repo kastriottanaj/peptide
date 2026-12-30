@@ -45,9 +45,9 @@ const variants = product.variants ?? [];
  * size, with no fallback between variants — `metadata.coa_status` is not read
  * anywhere on this page.
  *
- * `metadata.purity` stays exactly as it was above: also placeholder data, but
- * its cleanup is a separate audit, and it is never treated as an analysis
- * result here.
+ * `metadata.purity` is only set once a value is confirmed for the lot on sale
+ * (`apply-real-analytics.ts`). Without one the page says that none is stated,
+ * and it is never treated as an analysis result here.
  */
 const documentStatuses = variants.map((variant) =>
 	resolveVariantStatus(variant, allowedDocumentOrigins()),
@@ -187,7 +187,7 @@ const seo = productSeo(product.handle, {
 			<dl class="specs">
 				<div>
 					<dt>Reinheit</dt>
-					<dd>{purity ?? "—"}</dd>
+					<dd>{purity ?? "nicht angegeben"}</dd>
 				</div>
 				<div>
 					<dt>Packgrößen</dt>

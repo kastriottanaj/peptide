@@ -64,8 +64,9 @@ export const WEBMCP_TOOLS = {
 	get_product_details: {
 		name: "get_product_details",
 		description:
-			"Get the purity, available pack sizes, prices and variant identifiers for " +
-			"one product, addressed by its handle or its name." +
+			"Get the available pack sizes, prices and variant identifiers for one " +
+			"product, addressed by its handle or its name. A purity is included only " +
+			"where the shop states one." +
 			(ORDERS_ENABLED
 				? " Use the returned variant_id to add a specific pack size to the cart."
 				: " The shop is currently not accepting orders, so there is no way to buy."),

@@ -10,6 +10,7 @@ import {
   updateProductsWorkflow,
 } from "@medusajs/medusa/core-flows";
 import { EXPANDED_PRODUCT_CATEGORIES } from "../lib/catalog-categories";
+import { DEMO_NOTICE } from "../lib/demo-notice";
 
 /**
  * Seeds DEMO research-peptide products so the storefront's peptide card design
@@ -40,9 +41,6 @@ export default async function seedPeptides({
 }) {
   const logger = container.resolve(ContainerRegistrationKeys.LOGGER);
   const query = container.resolve(ContainerRegistrationKeys.QUERY);
-
-  const demoNotice =
-    "Demo-Produkt. Reinheit, COA-Status und Preise sind Platzhalter und müssen vor einer Veröffentlichung durch echte, laborgeprüfte Analysedaten ersetzt werden.";
 
   // Reuse the sales channel + shipping profile created by initial-data-seed.
   const { data: salesChannels } = await query.graph({
@@ -142,7 +140,7 @@ export default async function seedPeptides({
       categories: ["Stoffwechsel-Forschung", "GLP-1-Forschung"],
       description:
         "Lyophilisiertes Forschungspeptid für metabolische Modellforschung. " +
-        demoNotice,
+        DEMO_NOTICE,
       packs: [
         { size: "5 mg", price: 49.9 },
         { size: "10 mg", price: 79.9 },
@@ -156,7 +154,7 @@ export default async function seedPeptides({
       categories: ["Regenerationsforschung"],
       description:
         "Lyophilisiertes Forschungspeptid für regenerationsbezogene Zellmodelle. " +
-        demoNotice,
+        DEMO_NOTICE,
       packs: [
         { size: "5 mg", price: 29.9 },
         { size: "10 mg", price: 49.9 },
@@ -168,7 +166,7 @@ export default async function seedPeptides({
       code: "PEK-GHKCU",
       categories: ["Regenerationsforschung"],
       description:
-        "Kupfer-Peptid-Komplex für Forschungs- und Analysezwecke. " + demoNotice,
+        "Kupfer-Peptid-Komplex für Forschungs- und Analysezwecke. " + DEMO_NOTICE,
       packs: [
         { size: "50 mg", price: 39.9 },
         { size: "100 mg", price: 69.9 },
@@ -181,7 +179,7 @@ export default async function seedPeptides({
       categories: ["Stoffwechsel-Forschung"],
       description:
         "Mitochondrial abgeleitetes Forschungspeptid für metabolische Studienmodelle. " +
-        demoNotice,
+        DEMO_NOTICE,
       packs: [{ size: "10 mg", price: 34.9 }],
     },
     {
@@ -191,7 +189,7 @@ export default async function seedPeptides({
       categories: ["Signal- & Fragmentpeptide"],
       description:
         "Fragmentpeptid für regenerations- und signalbezogene Forschungsmodelle. " +
-        demoNotice,
+        DEMO_NOTICE,
       packs: [
         { size: "5 mg", price: 39.9 },
         { size: "10 mg", price: 64.9 },
@@ -203,7 +201,7 @@ export default async function seedPeptides({
       code: "PEK-SEMAX",
       categories: ["Neuropeptid-Forschung"],
       description:
-        "Neuropeptid für Forschung zu neuronalen Signalwegen. " + demoNotice,
+        "Neuropeptid für Forschung zu neuronalen Signalwegen. " + DEMO_NOTICE,
       packs: [{ size: "30 mg", price: 44.9 }],
     },
   ];
