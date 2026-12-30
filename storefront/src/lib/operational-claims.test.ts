@@ -1,7 +1,7 @@
 /**
  * Site-wide guard on operational claims nothing in this repository supports.
  *
- * Four statements shipped on public pages, each asserting a fact that no code,
+ * These statements shipped on public pages, each asserting a fact that no code,
  * contract or configuration establishes:
  *
  * - **Tax treatment.** `llms.txt` told language models "Alle Preise in EUR inkl.
@@ -16,6 +16,9 @@
  *   accepted; it establishes nothing about the operating company.
  * - **A documented purity.** `llms.txt` sold peptides "mit dokumentierter
  *   Reinheit". No product states a purity until one is confirmed (AGENTS.md).
+ * - **Tested goods.** The bar above every page read "Analytisch geprüfte
+ *   Forschungspeptide". It sits outside `<main>`, so only the source scan below
+ *   sees it.
  *
  * `trust-pages.test.ts` pins the same rule for the four trust pages. This file
  * is deliberately broader: it scans **every** built page plus the text routes,
@@ -75,6 +78,10 @@ const BANNED_CLAIMS: Array<[label: string, pattern: RegExp]> = [
 		/(dokumentiert|geprüft|getestet|nachgewiesen|zertifiziert|garantiert)e[nrsm]?\s+reinheit/i,
 	],
 	[
+		"analytically tested goods",
+		/(analytisch|labor|unabhängig)[\s-]*(geprüft|getestet)e[nrsm]?\s+\w*(peptid|produkt|ware|qualität)/i,
+	],
+	[
 		// Only an affirmative offer counts. The Datenschutz page says "Ein
 		// Kontaktformular setzen wir nicht ein", which is the correct statement
 		// of its absence and must not trip this.
@@ -131,6 +138,7 @@ test("REGRESSION: the exact strings that shipped are gone from source", () => {
 		"Zustellung in 1–3 Werktagen",
 		"Der Shop wird gerade eingerichtet",
 		"mit dokumentierter Reinheit",
+		"Analytisch geprüfte Forschungspeptide",
 	];
 
 	const offenders: string[] = [];
