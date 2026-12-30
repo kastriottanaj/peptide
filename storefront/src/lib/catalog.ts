@@ -1,6 +1,7 @@
 import type { HttpTypes } from "@medusajs/types";
 import { snapshotCategories, snapshotProducts } from "./build-catalog";
 import { medusa, getDefaultRegionId } from "./medusa";
+import { withSortedSizes } from "./pack-size";
 import { withThumbnail } from "./product-thumbnail";
 import { isVariantAvailable } from "./variant-availability";
 
@@ -45,11 +46,14 @@ export function sortPeptidesFirst(products: CatalogProduct[]): CatalogProduct[] 
 	);
 }
 
+const prepare = (product: CatalogProduct): CatalogProduct =>
+	withSortedSizes(withThumbnail(product));
+
 export async function listProductsInSourceOrder(
 	params: { categoryId?: string; limit?: number } = {},
 ): Promise<CatalogProduct[]> {
 	const captured = await snapshotProducts(params);
-	if (captured) return captured.map(withThumbnail);
+	if (captured) return captured.map(prepare);
 
 	const regionId = await getDefaultRegionId();
 	const { products } = await medusa.store.product.list({
@@ -58,7 +62,7 @@ export async function listProductsInSourceOrder(
 		limit: params.limit ?? 100,
 		...(params.categoryId ? { category_id: [params.categoryId] } : {}),
 	});
-	return products.map(withThumbnail);
+	return products.map(prepare);
 }
 
 export async function listProducts(

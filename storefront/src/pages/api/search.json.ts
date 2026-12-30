@@ -55,12 +55,6 @@ const formatPrice = (amount: number | null | undefined, currency: string) =>
 			}).format(amount)
 		: null;
 
-/** Same ascending pack-size order the rest of the agent surfaces use. */
-const packAmount = (title: string) => {
-	const match = title.match(/^\s*([\d.,]+)/);
-	return match ? Number(match[1].replace(",", ".")) : Number.POSITIVE_INFINITY;
-};
-
 const fromEntry = (type: SearchDoc["type"]) => (entry: IndexedEntry): SearchDoc => ({
 	type,
 	title: entry.title,
@@ -99,8 +93,7 @@ export const GET: APIRoute = async () => {
 					variant.calculated_price?.currency_code ?? "eur",
 				),
 			}))
-			.filter((variant) => variant.id && variant.title)
-			.sort((a, b) => packAmount(a.title) - packAmount(b.title));
+			.filter((variant) => variant.id && variant.title);
 
 		return {
 			type: "produkt",
