@@ -45,6 +45,7 @@ second app to deploy or restart. See [The admin dashboard](#the-admin-dashboard)
 | `/srv/peptides/.env` | Medusa + storefront-build config, mode 600, user `medusa` |
 | `/srv/peptides/caddy.env` | Domain and gate credentials, mode 640, root:caddy |
 | `/srv/peptides/deploy.lock` | Held for the duration of a deploy |
+| `/srv/peptides/backups` | Nightly database dumps, readable by root only; see [Backups](#backups) |
 
 The two env files are separate on purpose: Caddy runs as its own user and has no
 business reading the database password or the Medusa signing secrets.
@@ -421,12 +422,48 @@ systemctl restart medusa
 ```
 
 **Database migrations are not rolled back.** Medusa has no down-migration path,
-so a rollback across a schema change needs a database restore, not an older SHA.
-Dump before any deploy that migrates:
+so a rollback across a schema change needs a [database restore](#backups), not an
+older SHA. Dump before any deploy that migrates:
 
 ```bash
-sudo -u postgres pg_dump medusa_peptides | gzip > ~/medusa-$(date +%F-%H%M).sql.gz
+systemctl start peptides-backup
 ```
+
+## Backups
+
+`peptides-backup.timer` dumps the database every night at 02:00 UTC and deletes
+dumps older than 30 days. They hold customer names and addresses.
+
+```bash
+systemctl start peptides-backup       # back up now
+journalctl -u peptides-backup -n 20   # did the last ones work?
+ls -lh /srv/peptides/backups
+```
+
+**To look something up or get single records back**, restore next to the live
+database:
+
+```bash
+sudo -u postgres createdb restored
+sudo -u postgres pg_restore --exit-on-error -d restored < /srv/peptides/backups/<file>.dump
+sudo -u postgres psql restored
+sudo -u postgres dropdb restored
+```
+
+**To replace the live database.** The shop is down meanwhile, and everything
+since the dump is missing afterwards, so keep the old database until it has been
+checked for later orders:
+
+```bash
+systemctl stop medusa
+sudo -u postgres psql -c 'ALTER DATABASE medusa_peptides RENAME TO medusa_peptides_old'
+sudo -u postgres createdb -O medusa medusa_peptides
+sudo -u postgres pg_restore --exit-on-error -d medusa_peptides < /srv/peptides/backups/<file>.dump
+systemctl start medusa
+```
+
+The dumps are on the same disk as the database, and `/srv/peptides/.env` is not
+in them. If the whole server is lost, Hetzner's daily snapshots are the way back.
 
 ## Common operations
 
@@ -573,10 +610,6 @@ Deliberately out of scope for this deploy, in rough priority order:
 
 - **Order confirmation email** (checklist §6) — needs a mailbox on the domain
   plus SPF, DKIM and DMARC records at Hostinger. Now unblocked: DNS exists.
-- **Backups.** No automated database backup yet; the `pg_dump` above is manual.
-  This should not stay true once real orders exist. Hetzner's own daily snapshot
-  backups are enabled on the box, which covers total loss but is not a substitute
-  for a database dump you can restore selectively.
 - **Session store.** Medusa logs `connect.session() MemoryStore is not designed
   for a production environment` at boot. Admin sessions live in process memory,
   so every deploy or restart logs admins out, and it would not survive running
@@ -585,4 +618,4 @@ Deliberately out of scope for this deploy, in rough priority order:
 - **Cloudflare** in front, per `TECH_STACK.md` — CDN, WAF, rate limiting.
 - **Admin hardening** — 2FA and an IP allowlist on `/app`.
 - **Monitoring / uptime alerting.** Nothing currently reports that the box is
-  down.
+  down, or that a nightly backup failed.

@@ -188,6 +188,8 @@ chown -R "${SERVICE_USER}:${SERVICE_USER}" "${APP_DIR}/releases" "${APP_DIR}/sto
 log "systemd units"
 # ---------------------------------------------------------------------------
 install -m 0644 "${REPO_DIR}/deploy/medusa.service" /etc/systemd/system/medusa.service
+install -m 0755 "${REPO_DIR}/deploy/backup.sh" /usr/local/sbin/peptides-backup
+install -m 0644 "${REPO_DIR}"/deploy/peptides-backup.{service,timer} /etc/systemd/system/
 
 # Caddy needs SITE_DOMAIN and the gate variables from caddy.env.
 mkdir -p /etc/systemd/system/caddy.service.d
@@ -199,6 +201,7 @@ EOF
 install -m 0644 "${REPO_DIR}/deploy/Caddyfile" /etc/caddy/Caddyfile
 
 systemctl daemon-reload
+systemctl enable --now peptides-backup.timer >/dev/null
 systemctl enable medusa >/dev/null
 # Not started here: there is no release to run yet. deploy.sh starts it.
 

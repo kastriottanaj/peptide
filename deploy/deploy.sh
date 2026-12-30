@@ -164,6 +164,12 @@ mv -Tf "${CURRENT_LINK}.tmp" "${CURRENT_LINK}"
 # and never reach systemd, and the discrepancy only shows up as behaviour that
 # does not match the file you are reading.
 install -m 0644 "${REPO_DIR}/deploy/medusa.service" /etc/systemd/system/medusa.service
+# The nightly backup, for the same reason. A rollback to a commit from before it
+# existed keeps the installed one.
+if [[ -f "${REPO_DIR}/deploy/backup.sh" ]]; then
+	install -m 0755 "${REPO_DIR}/deploy/backup.sh" /usr/local/sbin/peptides-backup
+	install -m 0644 "${REPO_DIR}"/deploy/peptides-backup.{service,timer} /etc/systemd/system/
+fi
 systemctl daemon-reload
 
 # Clear any failed state from a previous crash loop, or `restart` refuses once

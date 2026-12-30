@@ -1,0 +1,11 @@
+[Unit]
+Description=Back up the shop database every night
+
+[Timer]
+# UTC, well before the automatic package updates, which may restart Postgres.
+OnCalendar=*-*-* 02:00:00
+# Makes up for a run missed while the server was off.
+Persistent=true
+
+[Install]
+WantedBy=timers.target
