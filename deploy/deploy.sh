@@ -111,6 +111,11 @@ git checkout --quiet --force "${FULL_SHA}"
 echo "Deploying ${FULL_SHA} ($(git log -1 --format=%s "${FULL_SHA}"))"
 
 RELEASE_DIR="${RELEASES_DIR}/${FULL_SHA}"
+# After a catalog change the live commit is deployed again. The shop is running
+# from this directory then, so build next to it instead of replacing it.
+if [[ "$(readlink -f "${CURRENT_LINK}")" == "${RELEASE_DIR}" ]]; then
+	RELEASE_DIR="${RELEASE_DIR}-rebuild"
+fi
 
 # ---------------------------------------------------------------------------
 log "Building Medusa  (expect 4-9 min)"

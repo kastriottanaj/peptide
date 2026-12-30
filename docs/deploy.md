@@ -363,7 +363,15 @@ Practical consequences:
 
 The storefront is static and fetches the catalog **at build time**. Editing a
 product in the admin changes the API immediately but does **not** change the
-built pages. After a catalog change, re-run `deploy.sh` with the current SHA.
+built pages. After a catalog change, new pictures included, deploy the current SHA
+again:
+
+```bash
+bash /srv/peptides/repo/deploy/deploy.sh "$(git -C /srv/peptides/repo rev-parse HEAD)"
+```
+
+The shop is running from `releases/<sha>` at that moment, so the script builds into
+`releases/<sha>-rebuild` and switches over; the time after that, back again.
 
 ### Publishing the contact email
 
