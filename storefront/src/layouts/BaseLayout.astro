@@ -94,13 +94,24 @@ const {
 					/>
 				</form>
 
-				<nav class="nav">
-					<a href="/produkte/">Shop</a>
-					<a href="/wissen/">Wissen</a>
-					<a href="/wissen/reinheit-und-coa/">Zertifikate</a>
-					<a href="/tools/">Tools</a>
-					<a href="/stack-builder/">Stack-Builder</a>
-					<a href="/contact/">Support</a>
+				{/* One list for every width: inline in the header where it fits, a
+				    native popover behind the button on phones. */}
+				<nav class="nav" aria-label="Hauptnavigation">
+					<button class="nav__toggle" type="button" popovertarget="site-menu" aria-label="Menü">
+						<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+							<path class="nav__icon-open" d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+							<path class="nav__icon-close" d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+						</svg>
+						<span class="nav__toggle-text">Menü</span>
+					</button>
+					<ul class="nav__menu" id="site-menu" popover>
+						<li><a href="/produkte/">Shop</a></li>
+						<li><a href="/wissen/">Wissen</a></li>
+						<li><a href="/wissen/reinheit-und-coa/">Zertifikate</a></li>
+						<li><a href="/tools/">Tools</a></li>
+						<li><a href="/stack-builder/">Stack-Builder</a></li>
+						<li><a href="/contact/">Support</a></li>
+					</ul>
 					<a href="/warenkorb/" class="nav__cart" aria-label="Warenkorb">
 						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
 							<path d="M6 6h15l-1.5 9h-12L6 6Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>
@@ -238,6 +249,19 @@ const {
 		</script>
 
 		<script>
+			const menu = document.getElementById("site-menu");
+
+			// Safari before 26 cannot place the menu below the header in CSS alone.
+			menu?.addEventListener("beforetoggle", () => {
+				const bottom = menu.closest("header")?.getBoundingClientRect().bottom;
+				menu.style.setProperty("--menu-top", `${bottom}px`);
+			});
+
+			// Otherwise the menu is still open when the visitor comes back.
+			window.addEventListener("pagehide", () => menu?.hidePopover?.());
+		</script>
+
+		<script>
 			// The footer entry point back into the consent dialog. Dispatching the
 			// event rather than reaching into the component keeps the layout
 			// ignorant of how the dialog is built, and lets any page ask for it.
@@ -331,6 +355,14 @@ const {
 				line-height: 1.15;
 				letter-spacing: -0.02em;
 				margin: 0 0 0.5em;
+			}
+
+			/* The smallest phones are narrower than a word like
+			   "Hochleistungsflüssigkeitschromatographie". */
+			@media (max-width: 350px) {
+				p, li, dt {
+					overflow-wrap: break-word;
+				}
 			}
 
 			a {
@@ -443,6 +475,7 @@ const {
 				position: sticky;
 				top: 0;
 				z-index: 20;
+				anchor-name: --site-header;
 			}
 			.header__inner {
 				max-width: var(--container);
@@ -525,6 +558,7 @@ const {
 
 			.nav {
 				display: flex;
+				flex-wrap: wrap;
 				align-items: center;
 				gap: 1.3rem;
 				margin-left: auto;
@@ -538,6 +572,39 @@ const {
 			}
 			.nav a:hover {
 				color: var(--c-green);
+			}
+			/* Without a box of its own the list lines up with the cart link. */
+			.nav__menu {
+				display: contents;
+				list-style: none;
+			}
+			.nav__menu:popover-open {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr));
+				column-gap: 2rem;
+				position: fixed;
+				position-anchor: --site-header;
+				inset: auto 0;
+				top: var(--menu-top, 4.25rem);
+				top: anchor(bottom);
+				width: auto;
+				max-height: calc(100dvh - 8rem);
+				margin: 0;
+				padding: 0 1.5rem 1rem;
+				border: 0;
+				background: var(--c-white);
+				box-shadow: 0 20px 24px -12px color-mix(in srgb, var(--c-navy) 30%, transparent);
+			}
+			.nav__menu:popover-open a {
+				display: flex;
+				align-items: center;
+				min-height: 3rem;
+				border-bottom: 1px solid var(--c-border);
+				font-size: 1rem;
+			}
+			.nav__toggle,
+			.nav__icon-close {
+				display: none;
 			}
 			.nav__cart {
 				position: relative;
@@ -565,30 +632,64 @@ const {
 				place-items: center;
 			}
 
-			@media (max-width: 820px) {
+			/* Next to all the links there is no room for a usable search field. */
+			@media (max-width: 940px) {
 				.search {
 					display: none;
 				}
-				/* The links do not fit a phone header and never did — five of them
-				   overflowed the document and scrolled the whole page sideways. They
-				   scroll inside the nav instead, with the cart pinned to the right
-				   edge so it cannot be scrolled out of reach. */
+			}
+
+			@media (max-width: 820px) {
 				.nav {
 					gap: 0.9rem;
 					font-size: 0.82rem;
-					min-width: 0;
-					overflow-x: auto;
-					overscroll-behavior-x: contain;
-					scrollbar-width: none;
-					padding: 2px 0;
 				}
-				.nav::-webkit-scrollbar {
+			}
+
+			/* The links do not fit next to the brand on a phone, so they move behind
+			   the button. A browser without popovers shows them all in extra rows. */
+			@media (max-width: 760px) {
+				.header__inner {
+					flex-wrap: wrap;
+					gap: 0.75rem;
+				}
+				@supports selector(:popover-open) {
+					.nav {
+						gap: 0.25rem;
+						font-size: 0.9rem;
+					}
+					.nav__menu:not(:popover-open) {
+						display: none;
+					}
+					/* 44px to tap, without making the header taller. */
+					.nav__toggle {
+						display: inline-flex;
+						align-items: center;
+						gap: 0.5rem;
+						min-height: 44px;
+						margin-block: -3px;
+						padding: 0 0.75rem;
+						border: 0;
+						background: none;
+						color: var(--c-navy);
+						font: inherit;
+						cursor: pointer;
+					}
+					.nav__toggle:focus-visible {
+						outline: 2px solid var(--c-green);
+					}
+					.nav:has(:popover-open) .nav__icon-open {
+						display: none;
+					}
+					.nav:has(:popover-open) .nav__icon-close {
+						display: inline;
+					}
+				}
+			}
+
+			@media (max-width: 374px) {
+				.nav__toggle-text {
 					display: none;
-				}
-				.nav__cart {
-					position: sticky;
-					right: 0;
-					flex: none;
 				}
 			}
 
@@ -655,6 +756,16 @@ const {
 			}
 			.footer__legal p {
 				margin: 0;
+			}
+
+			/* Five columns are wider than a small tablet. */
+			@media (min-width: 721px) and (max-width: 900px) {
+				.footer__inner {
+					grid-template-columns: repeat(4, 1fr);
+				}
+				.footer__brand {
+					grid-column: 1 / -1;
+				}
 			}
 
 			@media (max-width: 720px) {

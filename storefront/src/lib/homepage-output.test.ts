@@ -117,7 +117,7 @@ test("shared production header, search and navigation remain accessible", () => 
 	assert.match(layout, /Peptide<span class="brand__accent">Einkaufen/);
 	assert.match(layout, /role="search"/);
 	assert.match(layout, /label class="visually-hidden" for="site-search"/);
-	assert.match(layout, /<nav class="nav">/);
+	assert.match(layout, /<nav class="nav" aria-label="Hauptnavigation">/);
 	assert.match(layout, /\.search input:focus-visible/);
 });
 
