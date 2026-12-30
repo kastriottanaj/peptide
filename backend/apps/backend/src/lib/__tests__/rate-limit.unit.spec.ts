@@ -1,17 +1,19 @@
-let limitRequests: (req: any, res: any, next: () => void) => void
+type Limit = (req: any, res: any, next: () => void) => void
+let limitRequests: Limit
+let limitSignIns: Limit
 
 beforeEach(() => {
   // The counts live in the module, so every test gets its own.
   jest.isolateModules(() => {
-    limitRequests = require("../rate-limit").limitRequests
+    ;({ limitRequests, limitSignIns } = require("../rate-limit"))
   })
 })
 
 /** One request, and whether it got through. */
-function request(ip: string): "answered" | number {
+function request(ip: string, limit = limitRequests): "answered" | number {
   const next = jest.fn()
   const res = { status: jest.fn().mockReturnThis(), json: jest.fn() }
-  limitRequests({ ip }, res, next)
+  limit({ ip }, res, next)
   return next.mock.calls.length ? "answered" : res.status.mock.calls[0][0]
 }
 
@@ -40,5 +42,16 @@ describe("limitRequests", () => {
 
     expect(request("2001:db8:1:2:aaaa:bbbb:cccc:dddd")).toBe(429)
     expect(request("2001:db8:1:3::1")).toBe("answered")
+  })
+})
+
+describe("limitSignIns", () => {
+  it("refuses the 11th attempt, and keeps a count of its own", () => {
+    requests(21, "203.0.113.5")
+
+    for (let attempt = 1; attempt <= 10; attempt++) {
+      expect(request("203.0.113.5", limitSignIns)).toBe("answered")
+    }
+    expect(request("203.0.113.5", limitSignIns)).toBe(429)
   })
 })

@@ -5,7 +5,8 @@ import type {
 	MedusaResponse,
 } from "@medusajs/framework/http";
 
-import { limitRequests } from "../lib/rate-limit";
+import { requirePublicFields } from "../lib/public-fields";
+import { limitRequests, limitSignIns } from "../lib/rate-limit";
 
 /**
  * Refuse to turn a cart into an order while the shop is closed.
@@ -48,6 +49,17 @@ const requireOpenShop = (
 
 export default defineMiddlewares({
 	routes: [
+		{
+			matcher: "/store/*",
+			middlewares: [requirePublicFields],
+		},
+		{
+			// Medusa's own pattern for signing in. A fixed "/auth/user/emailpass"
+			// would miss the same address with a letter percent-encoded.
+			matcher: "/auth/:actor_type/:auth_provider",
+			method: "POST",
+			middlewares: [limitSignIns],
+		},
 		{
 			matcher: "/store/carts/:id/complete",
 			method: "POST",
