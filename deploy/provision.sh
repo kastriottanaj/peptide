@@ -170,8 +170,9 @@ if [[ ! -f "${ENV_FILE}" ]]; then
 else
 	echo "${ENV_FILE} already present — left untouched"
 fi
-chown "${SERVICE_USER}:${SERVICE_USER}" "${ENV_FILE}"
-chmod 600 "${ENV_FILE}"
+# Not writable by the service: deploy.sh runs as root and trusts this file.
+chown "root:${SERVICE_USER}" "${ENV_FILE}"
+chmod 640 "${ENV_FILE}"
 
 if [[ ! -f "${CADDY_ENV_FILE}" ]]; then
 	cp "${REPO_DIR}/deploy/caddy.env.template" "${CADDY_ENV_FILE}"
@@ -182,14 +183,12 @@ fi
 chown root:caddy "${CADDY_ENV_FILE}"
 chmod 640 "${CADDY_ENV_FILE}"
 
-chown -R "${SERVICE_USER}:${SERVICE_USER}" "${APP_DIR}/releases" "${APP_DIR}/storefront"
-
 # ---------------------------------------------------------------------------
 log "systemd units"
 # ---------------------------------------------------------------------------
 install -m 0644 "${REPO_DIR}/deploy/medusa.service" /etc/systemd/system/medusa.service
 install -m 0755 "${REPO_DIR}/deploy/backup.sh" /usr/local/sbin/peptides-backup
-install -m 0644 "${REPO_DIR}"/deploy/peptides-backup.{service,timer} /etc/systemd/system/
+install -m 0644 "${REPO_DIR}"/deploy/peptides-backup*.{service,timer} /etc/systemd/system/
 
 # Caddy needs SITE_DOMAIN and the gate variables from caddy.env.
 mkdir -p /etc/systemd/system/caddy.service.d

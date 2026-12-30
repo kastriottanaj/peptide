@@ -52,9 +52,9 @@ StandardOutput=journal
 StandardError=journal
 SyslogIdentifier=medusa
 
-# Hardening. ProtectSystem=full leaves /usr and /boot read-only; the app still
-# needs to write inside its own tree, so that is granted explicitly rather than
-# by loosening the whole policy.
+# Hardening. ProtectSystem=full makes /usr, /boot and /etc read-only. The rest is
+# up to file ownership: releases and settings belong to root, so the app can read
+# them but not change them.
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=full
@@ -62,7 +62,6 @@ ProtectHome=true
 ProtectKernelTunables=true
 ProtectControlGroups=true
 RestrictSUIDSGID=true
-ReadWritePaths=/srv/peptides
 
 [Install]
 WantedBy=multi-user.target

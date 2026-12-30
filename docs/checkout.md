@@ -134,7 +134,8 @@ Every email hangs on something that is done anyway. Design and reasoning:
   `shipping_email_sent_at` on the fulfillment.
 
 `ORDER_ALERT_EMAIL` is one address; unset means no alerts. An alert carries no
-customer data, only the order number, the amount and the reference. All emails
+customer data, only the order number, the amount and the reference. The same
+address hears when a [backup fails](deploy.md#backups). All emails
 use the `INBOX_SMTP_*` mailbox, so nothing is sent while `INBOX_SMTP_ENABLED` is
 off. A changed setting takes effect with the next deploy, which restarts the
 backend.

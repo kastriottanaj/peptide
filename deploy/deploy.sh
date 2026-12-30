@@ -37,7 +37,6 @@ RELEASES_DIR="${APP_DIR}/releases"
 CURRENT_LINK="${APP_DIR}/current"
 WEB_ROOT="${APP_DIR}/storefront"
 LOCK_FILE="${APP_DIR}/deploy.lock"
-SERVICE_USER=medusa
 KEEP_RELEASES=5
 
 log()  { printf '\n\033[1;32m==> %s\033[0m\n' "$*"; }
@@ -48,6 +47,15 @@ TARGET_SHA="${1:-}"
 [[ -n "${TARGET_SHA}" ]] || die "Usage: deploy.sh <commit-sha>"
 [[ -f "${ENV_FILE}" ]]   || die "Missing ${ENV_FILE} — run provision.sh first."
 [[ "${EUID}" -eq 0 ]]    || die "Run as root (it manages systemd units and file ownership)."
+
+# This script puts every value of the env file into its own environment and runs
+# the code in a release, all as root. So both belong to root: the `medusa` user
+# that the shop runs as can read them, but not change them.
+for path in "${ENV_FILE}" "${RELEASES_DIR}"; do
+	[[ -n "$(find "${path}" -maxdepth 0 -user root ! -perm /022)" ]] \
+		|| die "${path} can be changed by someone other than root. Check what is in it, then
+	     restore its owner and mode. See 'Layout on the server' in docs/deploy.md."
+done
 
 # ---------------------------------------------------------------------------
 # Lock. Held for the whole run; a second deploy aborts rather than interleaving.
@@ -137,8 +145,6 @@ cp -a "${BUILD_OUTPUT}/." "${RELEASE_DIR}/"
 cd "${RELEASE_DIR}"
 npm install --omit=dev --prefer-offline --no-audit --no-fund
 
-chown -R "${SERVICE_USER}:${SERVICE_USER}" "${RELEASE_DIR}"
-
 # ---------------------------------------------------------------------------
 log "Running database migrations  (expect 5-30 s)"
 # ---------------------------------------------------------------------------
@@ -168,7 +174,7 @@ install -m 0644 "${REPO_DIR}/deploy/medusa.service" /etc/systemd/system/medusa.s
 # existed keeps the installed one.
 if [[ -f "${REPO_DIR}/deploy/backup.sh" ]]; then
 	install -m 0755 "${REPO_DIR}/deploy/backup.sh" /usr/local/sbin/peptides-backup
-	install -m 0644 "${REPO_DIR}"/deploy/peptides-backup.{service,timer} /etc/systemd/system/
+	install -m 0644 "${REPO_DIR}"/deploy/peptides-backup*.{service,timer} /etc/systemd/system/
 fi
 systemctl daemon-reload
 
@@ -242,7 +248,6 @@ else
 
 	mkdir -p "${WEB_ROOT}"
 	rsync -a --delete "${REPO_DIR}/storefront/dist/" "${WEB_ROOT}/"
-	chown -R "${SERVICE_USER}:${SERVICE_USER}" "${WEB_ROOT}"
 	echo "Storefront published to ${WEB_ROOT}"
 	STOREFRONT_BUILT=1
 fi
