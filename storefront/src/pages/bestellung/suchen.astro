@@ -55,7 +55,7 @@ import { COMPANY } from "../../lib/company";
 			</div>
 
 			<h3>Artikel</h3>
-			<ul data-r-items></ul>
+			<ul class="lines" data-r-items></ul>
 			<div class="row"><span>Zwischensumme</span><span data-r-subtotal></span></div>
 			<div class="row" data-r-discount-row hidden>
 				<span>Rabatt</span><span data-r-discount></span>
@@ -305,20 +305,22 @@ import { COMPANY } from "../../lib/company";
 			color: var(--c-green-dark);
 			font-size: 1.05rem;
 		}
-		.result ul {
+		.lines {
 			list-style: none;
 			margin: 0 0 1rem;
 			padding: 0 0 0.75rem;
 			border-bottom: 1px solid var(--c-border);
 			font-size: 0.9rem;
 		}
-		.result li {
+		/* The script builds these rows, and Astro's scoped styles only reach
+		   elements that are in the template. */
+		.lines :global(li) {
 			display: flex;
 			justify-content: space-between;
 			gap: 1rem;
 			padding: 0.25rem 0;
 		}
-		.result em {
+		.lines :global(em) {
 			color: var(--c-muted);
 			font-style: normal;
 		}

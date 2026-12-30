@@ -288,13 +288,15 @@ import { ORDER_EMAIL_ENABLED } from "../lib/shop";
 			border-bottom: 1px solid var(--c-border);
 			font-size: 0.9rem;
 		}
-		.items li {
+		/* The script builds these rows, and Astro's scoped styles only reach
+		   elements that are in the template. */
+		.items :global(li) {
 			display: flex;
 			justify-content: space-between;
 			gap: 1rem;
 			padding: 0.3rem 0;
 		}
-		.items em {
+		.items :global(em) {
 			color: var(--c-muted);
 			font-style: normal;
 		}
