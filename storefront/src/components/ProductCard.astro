@@ -34,29 +34,37 @@ const purity = typeof meta.purity === "string" ? meta.purity : null;
 
 const variants = product.variants ?? [];
 
-// "Dosage" line: for peptides the variant title is the pack size (e.g. "10 mg").
-const dosage = variants[0]?.title ?? null;
-
-function lowestPrice() {
-	// The card advertises "ab <price>", so it must quote a pack size the customer
-	// can actually order. A sold-out cheaper size would otherwise set the
-	// headline price for a product that cannot be bought at it.
+function cheapestPack() {
+	// The card quotes the cheapest pack size, so it must be one the customer can
+	// actually order. A sold-out cheaper size would otherwise set the headline
+	// price for a product that cannot be bought at it.
 	const purchasable = variants.filter(isVariantAvailable);
 	const priced = (purchasable.length ? purchasable : variants)
 		.map((v) => ({
+			size: v.title,
 			amount: v.calculated_price?.calculated_amount,
 			currency: v.calculated_price?.currency_code ?? "eur",
 		}))
-		.filter((p): p is { amount: number; currency: string } => typeof p.amount === "number");
+		.filter(
+			(p): p is { size: string | null; amount: number; currency: string } =>
+				typeof p.amount === "number",
+		);
 	if (!priced.length) return null;
-	const min = priced.reduce((a, b) => (a.amount <= b.amount ? a : b));
-	return new Intl.NumberFormat("de-DE", {
-		style: "currency",
-		currency: min.currency.toUpperCase(),
-	}).format(min.amount);
+	return priced.reduce((a, b) => (a.amount <= b.amount ? a : b));
 }
 
-const price = lowestPrice();
+const pack = cheapestPack();
+
+// "Dosage" line: for peptides the variant title is the pack size (e.g. "10 mg").
+// It has to be the size the price belongs to: the first size in the catalog can
+// be a larger one, which the card would then show at the price of a smaller one.
+const dosage = pack?.size ?? variants[0]?.title ?? null;
+const price =
+	pack &&
+	new Intl.NumberFormat("de-DE", {
+		style: "currency",
+		currency: pack.currency.toUpperCase(),
+	}).format(pack.amount);
 const available = isProductAvailable(product);
 ---
 
