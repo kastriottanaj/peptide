@@ -1,0 +1,12 @@
+# Dumps the shop database, started every night by peptides-backup.timer.
+# Both units and the script are installed by deploy/provision.sh.
+
+[Unit]
+Description=Back up the shop database
+Documentation=https://github.com/kastriottanaj/peptide/blob/main/docs/deploy.md
+After=postgresql.service
+Requires=postgresql.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/peptides-backup

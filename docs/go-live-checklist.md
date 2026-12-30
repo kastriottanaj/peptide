@@ -208,6 +208,8 @@ were written to the right statutory sections but have not been checked by a
 lawyer, and this product category (research chemicals) carries specific risk.
 
 - [ ] All four pages reviewed by a lawyer
+- [ ] Datenschutz section 11 names the backups: deleted data stays in the nightly
+      dumps for up to 30 days
 - [x] ~~Decide whether the withdrawal right is excluded for sealed vials
       (§ 312g Abs. 2 Nr. 3 BGB)~~ — **moot as of 2026-08-15.** That provision
       carves an exception out of the *consumer* withdrawal right, and §3 removed
@@ -353,10 +355,10 @@ These can be done at any time:
       §1–§6 still open. Basic auth and the site-wide `X-Robots-Tag` are gone;
       the site is public and crawlable. See "What is still open" in
       [deploy.md](deploy.md) for the resulting exposures and how to re-gate.
-- [ ] Automated database backups. None exist; `pg_dump` is manual today. Must be
-      in place before real orders arrive.
+- [x] ~~Automated database backups~~ — nightly since 2026-12-30, kept for 30 days.
+      See "Backups" in [deploy.md](deploy.md).
 - [ ] Monitoring / uptime alerting. Nothing currently reports that the box is
-      down.
+      down, or that a nightly backup failed.
 
 ## 8. Unsupported public claims — removed 2026-08-01
 
