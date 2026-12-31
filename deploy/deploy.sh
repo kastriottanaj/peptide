@@ -287,6 +287,11 @@ else
 	[[ -f "${REPO_DIR}/storefront/dist/index.html" ]] \
 		|| die "Storefront build produced no dist/index.html."
 
+	# The build dates every page with its own time. Put in when each one really
+	# changed; without that the site is still fine, so never stop here.
+	node scripts/sitemap-dates.mjs --state "${APP_DIR}/sitemap-state.json" \
+		|| warn "The sitemaps now claim that every page changed in this deploy."
+
 	mkdir -p "${WEB_ROOT}"
 	rsync -a --delete "${REPO_DIR}/storefront/dist/" "${WEB_ROOT}/"
 	echo "Storefront published to ${WEB_ROOT}"

@@ -208,6 +208,10 @@ head tags in a page:
   catalog listing 0.95, product 0.9, category and tools 0.7–0.75, legal pages 0.2. A URL
   belongs to exactly one sitemap — `/wissen` and `/wissen/lexikon` ride with the entries
   they list, not with the static pages.
+- The deploy writes `lastmod` for pages and products, by comparing every page with the
+  previous deploy (`storefront/scripts/sitemap-dates.mjs`). Do not set these dates by
+  hand. Articles and glossary entries carry their own `dateModified`: change it together
+  with the text. See "Dates in the sitemaps" in `docs/deploy.md`.
 - Include the image sitemap extension (`xmlns:image`) on product entries with
   `<image:title>` and `<image:caption>` built from the product's name, purity and form.
   Google Images is a real traffic source for this niche.

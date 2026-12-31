@@ -45,6 +45,8 @@ second app to deploy or restart. See [The admin dashboard](#the-admin-dashboard)
 | `/srv/peptides/.env` | Medusa + storefront-build config, mode 640, root:medusa |
 | `/srv/peptides/caddy.env` | Domain and gate credentials, mode 640, root:caddy |
 | `/srv/peptides/deploy.lock` | Held for the duration of a deploy |
+| `/srv/peptides/sitemap-state.json` | When each page last changed; see [Dates in the sitemaps](#dates-in-the-sitemaps) |
+| `/srv/peptides/indexnow-state.json` | What was last submitted; see [indexnow.md](indexnow.md) |
 | `/srv/peptides/backups` | Nightly database dumps, readable by root only; see [Backups](#backups) |
 
 The two env files are separate on purpose: Caddy runs as its own user and has no
@@ -435,6 +437,21 @@ bash /srv/peptides/repo/deploy/deploy.sh "$(git -C /srv/peptides/repo rev-parse 
 
 The shop is running from `releases/<sha>` at that moment, so the script builds into
 `releases/<sha>-rebuild` and switches over; the time after that, back again.
+
+### Dates in the sitemaps
+
+A sitemap says when each page last changed (`lastmod`). Google uses these dates only
+while they are right. The build cannot know them and writes its own time, so
+`deploy.sh` runs `storefront/scripts/sitemap-dates.mjs` before the upload. It compares
+each page with the previous deploy: a page whose content is the same keeps its date, a
+changed one gets the current time. Changes that come from the catalog or from a setting
+count as well, for example when ordering is switched on.
+
+- The deploy prints which pages changed, on the lines that start with `[sitemap]`.
+- The dates are kept in `/srv/peptides/sitemap-state.json`. Without this file every page
+  gets the time of the next deploy, and the dates are right again from then on.
+- Articles and glossary entries are not compared. Their `dateModified` is shown on the
+  page, so change it by hand together with the text.
 
 ### Publishing the contact email
 
