@@ -175,7 +175,23 @@ log "Running database migrations  (expect 5-30 s)"
 # ---------------------------------------------------------------------------
 # Against the new release, before it starts serving. Migrations are forward-only
 # — see "Rollback" in docs/deploy.md before deploying across a schema change.
-( cd "${RELEASE_DIR}" && NODE_ENV=production npx medusa db:migrate )
+#
+# The command asks before it changes or drops a link table, and here it would wait
+# for the answer forever. So answer up front: "safe" leaves such a change out, and
+# does not say so. Run it on a local copy first, where it asks; if the change is
+# wanted, deploy with LINK_CHANGES=all.
+(
+	cd "${RELEASE_DIR}"
+	export NODE_ENV=production
+	answers=("--execute-${LINK_CHANGES:-safe}-links")
+	# Newer Medusa versions ask about search indexes too. An older one refuses to
+	# run with an option it does not know, so look first.
+	help="$(npx medusa db:migrate --help 2>/dev/null || true)"
+	if [[ "${help}" == *--execute-safe-search* ]]; then
+		answers+=(--execute-safe-search)
+	fi
+	npx medusa db:migrate "${answers[@]}"
+)
 
 # ---------------------------------------------------------------------------
 log "Switching to the new release"
