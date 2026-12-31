@@ -7,7 +7,7 @@
  *
  * The matching backend rules live in:
  *   - seed-commerce-rules.ts  (quantity tiers MENGE3…MENGE10)
- *   - seed-shipping.ts        (10/20 EUR zones, VERSANDFREI100)
+ *   - seed-shipping.ts        (10 EUR inside Germany, VERSANDFREI100)
  *
  * Change a number here and you must change it there too, or the cart will
  * promise something the order does not honour. Note the free-shipping
@@ -31,8 +31,13 @@ export const QUANTITY_DISCOUNT_TIERS: ReadonlyArray<readonly [number, number]> =
 ];
 
 export const SHIPPING_FEE_EUR = 10;
-export const SHIPPING_FEE_OUTSIDE_GERMANY_EUR = 20;
 export const FREE_SHIPPING_THRESHOLD_EUR = 100;
+
+/**
+ * Days a customer has to pay, counted from the order. The confirmation email
+ * states the same, see `lib/order-email/render.ts` in the backend.
+ */
+export const PAYMENT_TERM_DAYS = 7;
 
 /**
  * Discount rate for the quantity of ONE cart line.
@@ -84,19 +89,6 @@ export function nextQuantityTier(
 		}
 	}
 	return null;
-}
-
-/** Shipping cost for a merchandise total that already has discounts applied. */
-export function shippingTotal(
-	merchandiseTotal: number,
-	deliveryCountry = "de",
-): number {
-	if (merchandiseTotal <= 0) return 0;
-	if (merchandiseTotal >= FREE_SHIPPING_THRESHOLD_EUR) return 0;
-
-	const normalized = deliveryCountry.trim().toLowerCase();
-	const isGermany = ["", "de", "deu", "deutschland", "germany"].includes(normalized);
-	return isGermany ? SHIPPING_FEE_EUR : SHIPPING_FEE_OUTSIDE_GERMANY_EUR;
 }
 
 export function formatEur(amount: number, currency = "EUR"): string {

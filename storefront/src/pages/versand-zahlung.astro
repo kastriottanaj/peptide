@@ -3,17 +3,17 @@
  * Versand und Zahlung — the shipping and payment information page.
  *
  * Everything on this page is either read from an authoritative source in this
- * repository or stated as still open. The three money values come from
+ * repository or stated as still open. The money values come from
  * `lib/pricing.ts`, the same constants the cart and `/about/` render, so this
  * page cannot quote a fee the checkout does not use. The order-status block
  * reads `ORDERS_ENABLED` and the contact copy reads `CONTACT`, so neither can
  * go on describing a shop that has moved on without them.
  *
  * What is deliberately **not** here: a carrier name, a dispatch or delivery
- * time, tracking, customs or country exclusions, and bank details. None of them
- * exists in this repository to cite (docs/go-live-checklist.md §1, §4), and a
- * plausible-sounding placeholder for any of them is a promise the business
- * would be held to. Each is named as outstanding instead.
+ * time, tracking, and bank details. None of them exists in this repository to
+ * cite (docs/go-live-checklist.md §1, §4), and a plausible-sounding placeholder
+ * for any of them is a promise the business would be held to. Each is named as
+ * outstanding instead.
  *
  * **Indexable since 2026-08-15**, by the same owner decision that published the
  * legal pages: the shop is trading, so the page a customer looks for before
@@ -32,8 +32,8 @@ import { ORDERS_ENABLED } from "../lib/shop";
 import { CONTACT } from "../lib/company";
 import {
 	FREE_SHIPPING_THRESHOLD_EUR,
+	PAYMENT_TERM_DAYS,
 	SHIPPING_FEE_EUR,
-	SHIPPING_FEE_OUTSIDE_GERMANY_EUR,
 	formatEur,
 } from "../lib/pricing";
 
@@ -41,29 +41,14 @@ import {
 // below and matching the visible heading.
 const TITLE = "Versand und Zahlung";
 const DESCRIPTION =
-	"Versandgebiete, Versandkosten, Zahlungsweise und der aktuelle Bestellstatus " +
+	"Versandgebiet, Versandkosten, Zahlungsweise und der aktuelle Bestellstatus " +
 	"bei Peptide Einkaufen.";
 
 // Head metadata. Complete as written, so no brand suffix.
 const META_TITLE = "Versand und Zahlung";
 const META_DESCRIPTION =
-	"Informationen zu Versandkosten, Liefergebieten, Zahlungsweise und dem " +
+	"Informationen zu Versandkosten, Liefergebiet, Zahlungsweise und dem " +
 	"aktuellen Bestellstatus.";
-
-/**
- * The delivery areas, as configured. Two zones exist and nothing in this
- * repository names an excluded country, so none is listed.
- */
-const shippingAreas = [
-	{
-		area: "Deutschland",
-		fee: formatEur(SHIPPING_FEE_EUR),
-	},
-	{
-		area: "Übriges Europa",
-		fee: formatEur(SHIPPING_FEE_OUTSIDE_GERMANY_EUR),
-	},
-];
 
 // --- SEO ---------------------------------------------------------------
 // A plain WebPage node describing this document, plus the breadcrumb trail —
@@ -95,8 +80,8 @@ const jsonLd = [
 	<div class="shipping">
 		<h1>Versand und Zahlung</h1>
 		<p class="lead">
-			Welche Liefergebiete vorgesehen sind, welche Versandkosten gelten und wie
-			bezahlt wird — sowie der Stand der Angaben, die noch offen sind.
+			Wohin wir liefern, welche Versandkosten gelten und wie bezahlt wird —
+			sowie der Stand der Angaben, die noch offen sind.
 		</p>
 
 		{/* Professional and specific: it names what is provisional and when it will
@@ -112,16 +97,8 @@ const jsonLd = [
 		</aside>
 
 		<section class="section" id="versandgebiete">
-			<h2>Versandgebiete</h2>
-			<p>Geliefert wird in zwei Gebiete:</p>
-			<ul class="list">
-				<li>Deutschland</li>
-				<li>Übriges Europa</li>
-			</ul>
-			<p class="section__note">
-				Weitere Einschränkungen einzelner Länder sind hier nicht hinterlegt.
-				Sollte sich daran etwas ändern, wird es an dieser Stelle ergänzt.
-			</p>
+			<h2>Versandgebiet</h2>
+			<p>Wir liefern derzeit nur nach Deutschland.</p>
 		</section>
 
 		<section class="section" id="versandkosten">
@@ -130,14 +107,10 @@ const jsonLd = [
 			    checkout summary read. A second, hand-typed copy here is how a page
 			    ends up quoting a fee the order does not charge. */}
 			<dl class="facts">
-				{
-					shippingAreas.map((zone) => (
-						<div>
-							<dt>{zone.area}</dt>
-							<dd>{zone.fee}</dd>
-						</div>
-					))
-				}
+				<div>
+					<dt>Je Bestellung</dt>
+					<dd>{formatEur(SHIPPING_FEE_EUR)}</dd>
+				</div>
 				<div>
 					<dt>Versandkostenfrei</dt>
 					<dd>
@@ -188,8 +161,9 @@ const jsonLd = [
 			</p>
 			<p>
 				Die für eine Überweisung erforderlichen Angaben und der Verwendungszweck
-				werden nach dem Absenden der Bestellung angezeigt. Auf dieser Seite
-				stehen keine Bankdaten.
+				werden nach dem Absenden der Bestellung angezeigt. Bitte überweisen Sie
+				dann innerhalb von {PAYMENT_TERM_DAYS} Tagen. Auf dieser Seite stehen
+				keine Bankdaten.
 			</p>
 		</section>
 
@@ -337,16 +311,6 @@ const jsonLd = [
 		.facts > div:last-child {
 			border-bottom: none;
 			padding-bottom: 0;
-		}
-
-		.list {
-			margin: 0 0 1rem;
-			padding-left: 1.25rem;
-			display: grid;
-			gap: 0.3rem;
-		}
-		.list li {
-			font-size: 0.95rem;
 		}
 	</style>
 </BaseLayout>

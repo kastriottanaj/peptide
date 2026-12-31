@@ -20,8 +20,8 @@ import { CONTACT, mailtoHref, telHref } from "../lib/company";
 import { ORDERS_ENABLED } from "../lib/shop";
 import {
 	FREE_SHIPPING_THRESHOLD_EUR,
+	PAYMENT_TERM_DAYS,
 	SHIPPING_FEE_EUR,
-	SHIPPING_FEE_OUTSIDE_GERMANY_EUR,
 	formatEur,
 } from "../lib/pricing";
 
@@ -252,6 +252,10 @@ const jsonLd = [
 					</dd>
 				</div>
 				<div>
+					<dt>Zahlungsfrist</dt>
+					<dd>{PAYMENT_TERM_DAYS} Tage ab Bestellbestätigung.</dd>
+				</div>
+				<div>
 					<dt>Verwendungszweck</dt>
 					<dd>
 						Sechsstelliger Code im Format <code>PE-XXXXXX</code>. Bitte
@@ -261,15 +265,14 @@ const jsonLd = [
 				</div>
 				<div>
 					<dt>Liefergebiet</dt>
-					<dd>Deutschland und das übrige Europa.</dd>
+					<dd>Derzeit nur Deutschland.</dd>
 				</div>
 				<div>
 					<dt>Versandkosten</dt>
 					<dd>
-						{formatEur(SHIPPING_FEE_EUR)} innerhalb Deutschlands,
-						{" "}{formatEur(SHIPPING_FEE_OUTSIDE_GERMANY_EUR)} in das übrige
-						Europa. Ab {formatEur(FREE_SHIPPING_THRESHOLD_EUR)} Warenwert nach
-						Rabatt entfallen sie.
+						{formatEur(SHIPPING_FEE_EUR)} je Bestellung. Ab
+						{" "}{formatEur(FREE_SHIPPING_THRESHOLD_EUR)} Warenwert nach Rabatt
+						entfallen sie.
 					</dd>
 				</div>
 				<div>

@@ -21,6 +21,7 @@ import { fileURLToPath } from "node:url";
 import {
 	showAmountAndReference,
 	showBankDetails,
+	showDeadline,
 	showTransferReport,
 	type BankDetails,
 } from "./bank.ts";
@@ -42,12 +43,14 @@ function paymentBlock(company?: string) {
 	const root = {
 		querySelector: (selector: string) => {
 			if (!parts.has(selector)) {
+				const row = { hidden: true };
 				parts.set(selector, {
 					textContent: "wird geladen …",
 					hidden: true,
 					value: "",
 					dataset: { company },
 					parentElement: { hidden: true },
+					closest: () => row,
 				});
 			}
 			return parts.get(selector);
@@ -145,6 +148,32 @@ test("without a reference the customer is told not to transfer yet", () => {
 	assert.equal(block.text("reference"), "—");
 	assert.equal(block.copy("reference"), null);
 	assert.equal(block.part("[data-reference-missing]").hidden, false);
+});
+
+test("the customer reads until when to pay, in German time", (t) => {
+	t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-01T08:00:00Z") });
+	const block = paymentBlock();
+
+	showDeadline(block.root, "2026-12-31T09:00:00.000Z");
+	assert.equal(block.text("deadline"), "7. Januar 2027");
+	assert.equal(block.part('[data-pay="deadline"]').closest().hidden, false);
+
+	// Already the next day in Germany.
+	showDeadline(block.root, "2026-12-31T23:30:00.000Z");
+	assert.equal(block.text("deadline"), "8. Januar 2027");
+});
+
+test("a day that is over is not shown any more", (t) => {
+	t.mock.timers.enable({ apis: ["Date"], now: Date.parse("2027-01-07T22:00:00Z") });
+	const block = paymentBlock();
+	const row = block.part('[data-pay="deadline"]').closest();
+
+	showDeadline(block.root, "2026-12-31T09:00:00.000Z");
+	assert.equal(row.hidden, false, "the last day is not over yet");
+
+	t.mock.timers.setTime(Date.parse("2027-01-09T09:00:00Z"));
+	showDeadline(block.root, "2026-12-31T09:00:00.000Z");
+	assert.equal(row.hidden, true);
 });
 
 test("reporting a transfer replaces the button with the date", async () => {

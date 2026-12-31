@@ -6,8 +6,8 @@
  * shipping tariff comes from `lib/pricing.ts`, the quantity tiers and the
  * payment reference format from docs/checkout.md, the order button label from
  * `kasse.astro`. Where the code cannot answer the question (VAT treatment,
- * delivery times, destination countries, choice of forum) the placeholder
- * stays: an invented term is a term the business would be held to.
+ * delivery times, choice of forum) the placeholder stays: an invented term is a
+ * term the business would be held to.
  *
  * TODO (anwaltlich prüfen lassen):
  * - Zielgruppe festlegen. § 2 unten geht davon aus, dass ausschließlich an
@@ -26,9 +26,9 @@ import { ORDERS_ENABLED } from "../lib/shop";
 import { COMPANY } from "../lib/company";
 import {
 	FREE_SHIPPING_THRESHOLD_EUR,
+	PAYMENT_TERM_DAYS,
 	QUANTITY_DISCOUNT_TIERS,
 	SHIPPING_FEE_EUR,
-	SHIPPING_FEE_OUTSIDE_GERMANY_EUR,
 	formatEur,
 } from "../lib/pricing";
 
@@ -182,12 +182,10 @@ const SECTIONS: LegalSection[] = Object.values(S);
 	</div>
 	<p>
 		<strong>Versandkosten:</strong> Zusätzlich zu den Produktpreisen fallen
-		Versandkosten an. Sie betragen {formatEur(SHIPPING_FEE_EUR)} für Lieferungen
-		innerhalb Deutschlands und {formatEur(SHIPPING_FEE_OUTSIDE_GERMANY_EUR)} für
-		Lieferungen in das übrige Europa. Ab einem Warenwert von
-		{" "}{formatEur(FREE_SHIPPING_THRESHOLD_EUR)} nach Abzug gewährter Rabatte
-		entfallen die Versandkosten. Die für Ihre Bestellung geltenden Versandkosten
-		werden vor dem Absenden der Bestellung ausgewiesen.
+		Versandkosten an. Sie betragen {formatEur(SHIPPING_FEE_EUR)} je Bestellung.
+		Ab einem Warenwert von {formatEur(FREE_SHIPPING_THRESHOLD_EUR)} nach Abzug
+		gewährter Rabatte entfallen die Versandkosten. Die für Ihre Bestellung
+		geltenden Versandkosten werden vor dem Absenden der Bestellung ausgewiesen.
 	</p>
 
 	<h2 id={S.payment.id}>{S.payment.heading}</h2>
@@ -206,10 +204,9 @@ const SECTIONS: LegalSection[] = Object.values(S);
 		eingeben.
 	</p>
 	<p>
-		Der Rechnungsbetrag ist ohne Abzug innerhalb von{" "}
-		<span class="todo">[Anzahl]</span> Tagen ab Bestellbestätigung auf dem
-		angegebenen Konto gutzuschreiben. Geht die Zahlung nicht fristgerecht ein,
-		kann der Anbieter vom Vertrag zurücktreten.
+		Der Rechnungsbetrag ist ohne Abzug innerhalb von {PAYMENT_TERM_DAYS} Tagen
+		ab Bestellbestätigung auf dem angegebenen Konto gutzuschreiben. Geht die
+		Zahlung nicht fristgerecht ein, kann der Anbieter vom Vertrag zurücktreten.
 	</p>
 
 	<h2 id={S.delivery.id}>{S.delivery.heading}</h2>
@@ -222,11 +219,7 @@ const SECTIONS: LegalSection[] = Object.values(S);
 		Die gelieferte Ware bleibt bis zur vollständigen Bezahlung Eigentum des
 		Anbieters.
 	</p>
-	<p class="todo">
-		[Liefergebiete festlegen und hier abschließend benennen; die im Shop
-		auswählbaren Länder ergeben sich aus der konfigurierten Versandregion.
-		Ausfuhrbeschränkungen für die betroffenen Stoffe je Zielland prüfen.]
-	</p>
+	<p>Geliefert wird ausschließlich an Lieferanschriften in Deutschland.</p>
 
 	<h2 id={S.withdrawal.id}>{S.withdrawal.heading}</h2>
 	<p>

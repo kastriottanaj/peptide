@@ -157,6 +157,7 @@ describe("siteUrl", () => {
 
 const INPUT: OrderEmailInput = {
   displayId: 42,
+  orderedAt: new Date("2026-12-31T09:00:00Z"),
   reference: "PE-Y4KZFA",
   currencyCode: "eur",
   lines: [
@@ -195,6 +196,13 @@ describe("renderOrderEmail", () => {
     ]) {
       expect(text).toContain(required)
     }
+  })
+
+  it("names the day the money is due, seven days on, in German time", () => {
+    expect(renderOrderEmail(INPUT).text).toContain("Zahlbar bis: 7. Januar 2027")
+    // Already the next day in Germany.
+    const late = { ...INPUT, orderedAt: new Date("2026-12-31T23:30:00Z") }
+    expect(renderOrderEmail(late).text).toContain("Zahlbar bis: 8. Januar 2027")
   })
 
   it("lists each line with quantity, pack size and line total", () => {

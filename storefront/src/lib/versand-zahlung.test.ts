@@ -9,9 +9,9 @@
  *    quote a fee the order does not charge, so the rendered values are compared
  *    against the constants themselves rather than against a literal.
  * 2. **A detail that is still open being filled with something plausible.** No
- *    carrier, dispatch time, tracking promise, country exclusion or bank detail
- *    exists in this repository to cite (docs/go-live-checklist.md §1, §4). Each
- *    is pinned as absent.
+ *    carrier, dispatch time, tracking promise or bank detail exists in this
+ *    repository to cite (docs/go-live-checklist.md §1, §4). Each is pinned as
+ *    absent.
  *
  * Source scans always run; the built-output checks are skipped without `dist/`
  * — `npm test` must not require a build (which needs the Medusa backend on
@@ -28,8 +28,8 @@ import { fileURLToPath } from "node:url";
 // which does not do Vite's extensionless resolution.
 import {
 	FREE_SHIPPING_THRESHOLD_EUR,
+	PAYMENT_TERM_DAYS,
 	SHIPPING_FEE_EUR,
-	SHIPPING_FEE_OUTSIDE_GERMANY_EUR,
 	formatEur,
 } from "./pricing.ts";
 
@@ -45,7 +45,7 @@ const SOURCE = "pages/versand-zahlung.astro";
 const H1 = "Versand und Zahlung";
 const TITLE = "Versand und Zahlung";
 const DESCRIPTION =
-	"Informationen zu Versandkosten, Liefergebieten, Zahlungsweise und dem aktuellen Bestellstatus.";
+	"Informationen zu Versandkosten, Liefergebiet, Zahlungsweise und dem aktuellen Bestellstatus.";
 
 const source = (): string => readFileSync(join(SRC, SOURCE), "utf8");
 const html = (): string => readFileSync(join(DIST, FILE), "utf8");
@@ -72,7 +72,6 @@ test("the money values are read from lib/pricing, never typed into the page", ()
 	assert.match(text, /from "\.\.\/lib\/pricing"/);
 	for (const name of [
 		"SHIPPING_FEE_EUR",
-		"SHIPPING_FEE_OUTSIDE_GERMANY_EUR",
 		"FREE_SHIPPING_THRESHOLD_EUR",
 		"formatEur",
 	]) {
@@ -261,8 +260,7 @@ test("REGRESSION: the rendered fees are the ones the checkout uses", { skip }, (
 	const text = nbsp(mainText());
 
 	for (const [label, amount] of [
-		["Germany", SHIPPING_FEE_EUR],
-		["rest of Europe", SHIPPING_FEE_OUTSIDE_GERMANY_EUR],
+		["shipping fee", SHIPPING_FEE_EUR],
 		["free-shipping threshold", FREE_SHIPPING_THRESHOLD_EUR],
 	] as const) {
 		assert.ok(
@@ -276,7 +274,7 @@ test("the rendered page covers the sections it exists for", { skip }, () => {
 	const text = mainText();
 
 	for (const phrase of [
-		"Versandgebiete",
+		"Versandgebiet",
 		"Versandkosten",
 		"Lieferzeit",
 		"Versanddienstleister und Sendungsverfolgung",
@@ -288,10 +286,10 @@ test("the rendered page covers the sections it exists for", { skip }, () => {
 		assert.ok(text.includes(phrase), `${PATH}: section "${phrase}" is missing`);
 	}
 
-	// The two delivery areas, and the payment method.
-	assert.match(text, /Deutschland/);
-	assert.match(text, /Übriges Europa/);
+	// The delivery area, the payment method and the time to pay.
+	assert.match(text, /nur nach Deutschland/);
 	assert.match(text, /Vorkasse per Banküberweisung/);
+	assert.ok(text.includes(`innerhalb von ${PAYMENT_TERM_DAYS} Tagen`));
 	// The draft notice has to remain visible while the details are open.
 	assert.match(text, /Angaben noch nicht abschließend/);
 });

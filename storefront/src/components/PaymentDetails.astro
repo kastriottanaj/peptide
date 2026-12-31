@@ -17,13 +17,14 @@ export interface Props {
 
 const { heading: Heading } = Astro.props;
 
-/** `copy: false` for the bank's name, which no transfer form asks for. */
+/** `copy: false` for what no transfer form asks for. */
 const DETAILS = [
 	{ key: "holder", label: "Empfänger" },
 	{ key: "iban", label: "IBAN" },
 	{ key: "bic", label: "BIC" },
 	{ key: "bank", label: "Bank", copy: false },
 	{ key: "amount", label: "Betrag" },
+	{ key: "deadline", label: "Zahlbar bis", copy: false },
 	{ key: "reference", label: "Verwendungszweck" },
 ];
 ---

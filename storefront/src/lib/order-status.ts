@@ -88,7 +88,10 @@ function trackingLink(label: string, url: string): HTMLAnchorElement {
 	return link;
 }
 
-/** `30. Dezember 2026` */
+/** `30. Dezember 2026`, in German time like the emails, wherever it is read. */
 export function formatDate(date: string | Date): string {
-	return new Intl.DateTimeFormat("de-DE", { dateStyle: "long" }).format(new Date(date));
+	return new Intl.DateTimeFormat("de-DE", {
+		dateStyle: "long",
+		timeZone: "Europe/Berlin",
+	}).format(new Date(date));
 }

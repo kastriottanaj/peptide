@@ -158,7 +158,7 @@ const STATIC_ROUTES: Array<Omit<IndexedEntry, "lastModified">> = [
 		path: "/versand-zahlung",
 		title: "Versand und Zahlung",
 		description:
-			"Versandgebiete, Versandkosten, Zahlungsweise und der aktuelle Bestellstatus.",
+			"Lieferung nur nach Deutschland, Versandkosten, Zahlungsweise und der aktuelle Bestellstatus.",
 		keywords: ["Versand", "Versandkosten", "Zahlung", "Vorkasse", "Banküberweisung"],
 		changeFrequency: "monthly",
 		priority: 0.5,
