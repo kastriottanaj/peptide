@@ -359,8 +359,9 @@ These can be done at any time:
       ten minutes, counted apart from the order lookup.
 - [x] ~~Automated database backups~~ — nightly since 2026-12-30, kept for 30 days.
       See "Backups" in [deploy.md](deploy.md).
-- [ ] Monitoring / uptime alerting. Nothing currently reports that the box is
-      down. A failed nightly backup is reported by email since 2026-12-30.
+- [x] ~~Monitoring / uptime alerting~~ — 2026-12-31. The owner gets an email when
+      the shop can't be reached. See "Outage alarm" in [deploy.md](deploy.md). A
+      failed nightly backup is reported by email since 2026-12-30.
 
 ## 8. Unsupported public claims — removed 2026-08-01
 

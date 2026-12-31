@@ -559,6 +559,63 @@ systemctl start peptides-backup-failed
 
 No email comes when the server is off, or when the mailbox itself is the problem.
 
+## Outage alarm
+
+The private GitHub repository `shop-alarm` looks at the shop from outside every 20
+minutes: the start page and `api.<domain>/health`. After three failed tries it
+opens an issue there, which GitHub emails to the owner. While the problem lasts it
+sends one reminder a day, and it closes the issue when the shop is back.
+
+A deploy is too short to set it off. Switch it off for longer work on the server,
+and on again afterwards:
+
+```bash
+gh workflow disable alarm.yml -R kastriottanaj/shop-alarm
+gh workflow enable alarm.yml -R kastriottanaj/shop-alarm
+```
+
+It recognises the start page by its canonical link. When the domain, that link or
+`/health` changes, change `.github/workflows/alarm.yml` there too. It has its own
+private repository because GitHub stops schedules in public ones after 60 days
+without a commit.
+
+## Updating Node and Caddy
+
+The unattended upgrades cover Ubuntu's own packages. Node and Caddy come from their
+makers' package sources, so update them by hand:
+
+```bash
+apt-get update && apt-cache policy nodejs caddy   # installed and available
+```
+
+1. Read the release notes of every version in between. Caddy changes default
+   behaviour in patch releases too.
+2. Try exactly these versions locally first: the backend and a storefront build on
+   the new Node, and [deploy/Caddyfile](../deploy/Caddyfile) on the old and the new
+   Caddy side by side, private exports with and without a login included.
+3. Keep the installed packages as the way back:
+
+   ```bash
+   mkdir -p /root/old-packages && cd /root/old-packages
+   apt-get download nodejs=<installed> caddy=<installed>
+   ```
+
+4. Hold the deploy lock, update one at a time and check the shop in between:
+
+   ```bash
+   exec 9>/srv/peptides/deploy.lock; flock -n 9 || echo "a deploy is running, stop here"
+   export DEBIAN_FRONTEND=noninteractive NEEDRESTART_SUSPEND=1
+   apt-get install -y --only-upgrade -o Dpkg::Options::=--force-confold caddy=<new>
+   apt-get install -y --only-upgrade nodejs=<new> && systemctl restart medusa
+   ```
+
+   `--force-confold` keeps our `/etc/caddy/Caddyfile`. Installing Caddy restarts it.
+   Medusa keeps running on the old Node until it is restarted. On 2026-12-31 the
+   pages were away for 0.1 s and the backend for 14 s.
+
+To go back: `dpkg -i --force-confold /root/old-packages/<file>.deb`, then
+`systemctl restart` for the service.
+
 ## Common operations
 
 ```bash
@@ -726,5 +783,3 @@ Deliberately out of scope for this deploy, in rough priority order:
   everyone would arrive with the address of that proxy and share one limit, so the
   Caddyfile has to pass on the real address before the switch.
 - **Admin hardening** — 2FA and an IP allowlist on `/app`.
-- **Monitoring / uptime alerting.** Nothing currently reports that the box is
-  down. A failed nightly backup is reported, see [Backups](#backups).
