@@ -31,10 +31,8 @@ function isPeptide(product: CatalogProduct): boolean {
  *
  * `manage_inventory: false` means Medusa tracks no stock for it, so it is always
  * purchasable; anything else needs stock on hand or an explicit backorder
- * allowance. The current catalog has tracking off throughout, so today this
- * agrees with "the product has variants" — the point is that it stops agreeing
- * the moment real inventory is switched on, instead of hard-coding InStock into
- * the product JSON-LD and the "Verfügbar" badge for something unbuyable.
+ * allowance. The product JSON-LD and the "Verfügbar" badge follow this, as of
+ * the last build.
  */
 export function isProductAvailable(product: CatalogProduct): boolean {
 	return (product.variants ?? []).some(isVariantAvailable);

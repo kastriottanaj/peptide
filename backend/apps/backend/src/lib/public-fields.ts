@@ -23,6 +23,7 @@ const PUBLIC_FIELDS = new Set([
   "variants.inventory_quantity",
   "variants.options",
   "variants.calculated_price",
+  "inventory_quantity",
   "items",
   "items.total",
   "items.subtotal",
