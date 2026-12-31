@@ -6,7 +6,13 @@
  * fixtures, no fakes for anything under test.
  */
 
+import { TextDecoder, TextEncoder } from "node:util";
+
 import "@testing-library/jest-dom";
+
+/** jsdom has neither, and React Router reads `TextEncoder` as soon as it is imported. */
+globalThis.TextEncoder ??= TextEncoder;
+globalThis.TextDecoder ??= TextDecoder as never;
 
 /**
  * `ResizeObserver` and `matchMedia` do not exist in jsdom, and Radix (which

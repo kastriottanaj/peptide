@@ -3,7 +3,7 @@
   "private": false,
   "packageManager": "npm@11.16.0",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.22.0"
   },
   "scripts": {
     "dev": "turbo dev",
@@ -22,11 +22,12 @@
     }
   },
   "devDependencies": {
-    "@medusajs/eslint-plugin": "2.16.0",
+    "@medusajs/eslint-plugin": "2.25.8",
     "eslint": "^9.39.4",
     "jiti": "^2.7.0",
     "prettier": "^3.2.5",
     "turbo": "^2.0.14",
+    "typescript": "^5.6.2",
     "ajv": "^8.13.0"
   },
   "workspaces": [

@@ -131,7 +131,8 @@ cd backend && npm install && cd ..
 cd storefront && npm install && cd ..
 ```
 
-Node: backend needs `>=20`, storefront needs `>=22.12`.
+Node: `>=22.22`, for both. The server runs 22.23.1 (`node -v`), so a package that
+needs a newer one works on your machine and stops the deploy.
 
 ### 3. Run
 
