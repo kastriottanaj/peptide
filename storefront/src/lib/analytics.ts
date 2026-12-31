@@ -9,6 +9,7 @@
  * rebuilt and redeployed after changing it. See docs/analytics.md.
  */
 import { isGranted, onConsentChange } from "./consent";
+import { measuredLocation, measuredReferrer } from "./traffic-source";
 
 const MEASUREMENT_ID: string = import.meta.env.PUBLIC_GA_MEASUREMENT_ID ?? "";
 
@@ -44,17 +45,6 @@ function isUnmeasuredPath(pathname: string): boolean {
 	);
 }
 
-/**
- * The page URL to report, with the query string and fragment removed.
- *
- * Defence in depth behind the path exclusion above: any page reached with a
- * tracking, search or identifier parameter would otherwise send it verbatim.
- */
-function measuredLocation(): string {
-	const { origin, pathname } = window.location;
-	return `${origin}${pathname}`;
-}
-
 let injected = false;
 
 function gtag(..._args: unknown[]): void {
@@ -71,13 +61,14 @@ function inject(id: string): void {
 
 	window.dataLayer = window.dataLayer ?? [];
 	gtag("js", new Date());
-	// A bare `gtag("config", id)` reports the full URL including the query
-	// string. Both overrides are needed: `page_location` for the initial
-	// page_view, and the referrer so a link out of the checkout does not carry
-	// an order id into the next page's report either.
+	// A bare `gtag("config", id)` reports both addresses in full, query string
+	// included. Defence in depth behind the path exclusion above: neither the
+	// page itself nor the one before it may carry an order id into a report.
+	// `page_referrer` is always set, because gtag.js reads `document.referrer`
+	// itself when the field is missing.
 	gtag("config", id, {
-		page_location: measuredLocation(),
-		page_referrer: "",
+		page_location: measuredLocation(window.location.href),
+		page_referrer: measuredReferrer(document.referrer, window.location.hostname),
 	});
 
 	const script = document.createElement("script");

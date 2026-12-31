@@ -460,15 +460,23 @@ const SECTIONS: LegalSection[] = Object.values(S);
 					— auch dann nicht, wenn Sie eingewilligt haben. Auf diesen Seiten
 					wird kein Google-Skript geladen. Von allen übrigen Seiten
 					übermitteln wir nur die Adresse ohne Parameter, sodass Kennungen
-					aus der Adresszeile nicht an Google gelangen.
+					aus der Adresszeile nicht an Google gelangen. Ausgenommen sind
+					Suchbegriffe, die Sie in unsere Suche eingeben, und
+					Kampagnenangaben, also Parameter, die mit „utm_“ beginnen: Diese
+					geben an, über welchen Link Sie zu uns gekommen sind.
 				</p>
 				<p>Mit Ihrer Einwilligung werden insbesondere verarbeitet:</p>
 				<ul>
 					<li>
-						die aufgerufenen Seiten ohne Parameter, der Zeitpunkt und die
-						Dauer des Aufrufs,
+						die aufgerufenen Seiten ohne Parameter, abgesehen von den
+						genannten Suchbegriffen und Kampagnenangaben, der Zeitpunkt und
+						die Dauer des Aufrufs,
 					</li>
-					<li>die zuvor besuchte Seite (Referrer),</li>
+					<li>
+						die Website, über die Sie zu uns gekommen sind (Referrer);
+						übermittelt wird nur ihr Name, zum Beispiel www.google.com, nicht
+						die Adresse der einzelnen Seite,
+					</li>
 					<li>
 						Angaben zu Gerät, Browser und Betriebssystem sowie ein ungefährer
 						Standort auf Land- und Stadtebene,
