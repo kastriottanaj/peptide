@@ -1,14 +1,24 @@
 ---
 /**
- * Pack-size picker + quantity + add-to-cart. A plain <script> island: Astro
- * bundles and defers it, so this ships a few hundred bytes instead of a
- * framework runtime.
+ * The purchase box of a product page: pack size, quantity with the discount it earns,
+ * total and one button. While the shop is closed, the pack sizes and their prices.
+ *
+ * What is chosen here also shows in every `data-atc` element elsewhere on the page.
  */
 import type { HttpTypes } from "@medusajs/types";
-import { formatEur } from "../lib/pricing";
-import { ORDERS_ENABLED } from "../lib/shop";
 import OrdersClosedNotice from "./OrdersClosedNotice.astro";
 import { isVariantAvailable } from "../lib/catalog";
+import {
+	formatEur,
+	formatPercent,
+	FREE_SHIPPING_THRESHOLD_EUR,
+	lineTotal,
+	MAX_QUANTITY,
+	quantityDiscountRate,
+	QUANTITY_OFFERS,
+	SHIPPING_FEE_EUR,
+} from "../lib/pricing";
+import { ORDERS_ENABLED } from "../lib/shop";
 
 export interface Props {
 	variants: HttpTypes.StoreProductVariant[];
@@ -16,25 +26,23 @@ export interface Props {
 
 const { variants } = Astro.props;
 
-const options = variants
-	.map((variant) => {
-		const amount = variant.calculated_price?.calculated_amount;
-		const currency = variant.calculated_price?.currency_code ?? "eur";
-		return {
-			id: variant.id,
-			title: variant.title ?? "—",
-			price: typeof amount === "number" ? formatEur(amount, currency) : null,
-			available: isVariantAvailable(variant),
-		};
-	})
-	.filter((option) => option.id);
+const options = variants.map((variant) => {
+	const amount = variant.calculated_price?.calculated_amount ?? null;
+	return {
+		id: variant.id,
+		title: variant.title ?? "—",
+		amount,
+		price: amount === null ? null : formatEur(amount, variant.calculated_price?.currency_code ?? undefined),
+		available: isVariantAvailable(variant) && amount !== null,
+	};
+});
 
 // A sold-out pack size stays visible — it tells the customer the size exists —
 // but it cannot be selected, and the default selection is the first size that
 // can actually be ordered. Pre-checking a sold-out size meant the customer's
 // first click on "In den Warenkorb" failed with a Medusa error.
-const firstAvailableIndex = options.findIndex((option) => option.available);
-const anyAvailable = firstAvailableIndex !== -1;
+const selected = options.find((option) => option.available);
+const unitPrice = selected?.amount ?? 0;
 ---
 
 {
@@ -45,14 +53,17 @@ const anyAvailable = firstAvailableIndex !== -1;
 	 */
 	!ORDERS_ENABLED && (
 		<div class="atc">
-			<ul class="atc__list">
-				{options.map((option) => (
-					<li>
-						<span class="atc__size-title">{option.title}</span>
-						{option.price && <span class="atc__size-price">{option.price}</span>}
-					</li>
-				))}
-			</ul>
+			<section>
+				<h2 class="atc__label">Packgrößen und Preise</h2>
+				<ul class="atc__list">
+					{options.map((option) => (
+						<li>
+							<span class="atc__size-title">{option.title}</span>
+							{option.price && <span class="atc__size-price">{option.price}</span>}
+						</li>
+					))}
+				</ul>
+			</section>
 			<OrdersClosedNotice />
 		</div>
 	)
@@ -65,294 +76,420 @@ const anyAvailable = firstAvailableIndex !== -1;
 	 * that does not run stylesheets.
 	 */
 	ORDERS_ENABLED && (
-		<div class="atc" data-add-to-cart>
-			{/* Also for a single size: this list is where the page shows the price. */}
-			{options.length > 0 && (
-				<div class="atc__sizes" role="radiogroup" aria-label="Packgröße wählen">
-					{options.map((option, index) => (
-						<label
-							class={option.available ? "atc__size" : "atc__size atc__size--out"}
-						>
+		<div class="atc" data-add-to-cart data-cart-intent>
+			<fieldset>
+				<legend class="atc__label">Packgröße</legend>
+				<div class="atc__sizes">
+					{options.map((option) => (
+						<label class="atc__tile atc__size">
 							<input
+								class="visually-hidden"
 								type="radio"
 								name="variant"
 								value={option.id}
-								checked={index === firstAvailableIndex}
+								data-price={option.amount}
+								data-title={option.title}
+								checked={option === selected}
 								disabled={!option.available}
 							/>
 							<span class="atc__size-title">{option.title}</span>
-							{option.price && <span class="atc__size-price">{option.price}</span>}
-							{!option.available && (
-								<span class="atc__size-note">Nicht verfügbar</span>
-							)}
+							<span class="atc__size-price">{option.price}</span>
+							{!option.available && <span class="atc__size-note">Nicht verfügbar</span>}
 						</label>
 					))}
 				</div>
-			)}
-			{!anyAvailable && (
+			</fieldset>
+
+			{selected ? (
+				<Fragment>
+					<fieldset>
+						<legend class="atc__label">Menge wählen und sparen</legend>
+						<div class="atc__offers">
+							{QUANTITY_OFFERS.map((pieces) => {
+								const rate = quantityDiscountRate(pieces);
+								return (
+									<button
+										class="atc__tile"
+										type="button"
+										value={pieces}
+										data-offer
+										aria-pressed={pieces === 1 ? "true" : "false"}
+									>
+										<strong>{pieces} Stück</strong>
+										<span>
+											<span data-offer-price>{formatEur(lineTotal(unitPrice, pieces) / pieces)}</span> / Stück
+										</span>
+										<span class:list={{ atc__saving: rate > 0 }}>
+											{rate > 0 ? `${formatPercent(rate)} sparen` : "Einzelpreis"}
+										</span>
+									</button>
+								);
+							})}
+						</div>
+						<p class="atc__small">Der Mengenrabatt gilt je Packgröße.</p>
+					</fieldset>
+
+					<div class="atc__sum">
+						<div class="atc__quantity">
+							<button type="button" data-step="-1" aria-label="Menge verringern">−</button>
+							<input
+								type="number"
+								inputmode="numeric"
+								name="quantity"
+								value="1"
+								min="1"
+								max={MAX_QUANTITY}
+								aria-label="Menge"
+							/>
+							<button type="button" data-step="1" aria-label="Menge erhöhen">+</button>
+						</div>
+						<p class="atc__total" aria-live="polite">
+							<strong data-atc="total">{selected.price}</strong>
+							<span data-atc="calculation">1 × {selected.price}</span>
+						</p>
+					</div>
+
+					<button class="btn btn--green atc__submit" type="button" data-add>
+						<span data-add-label>
+							In den Warenkorb – <span data-atc="total">{selected.price}</span>
+						</span>
+						<span data-add-busy hidden>Wird hinzugefügt …</span>
+					</button>
+					<p class="atc__problem" role="status" data-add-problem></p>
+
+					<p class="atc__small">
+						Versand {formatEur(SHIPPING_FEE_EUR)}, kostenlos
+						ab {formatEur(FREE_SHIPPING_THRESHOLD_EUR)}. Mehr
+						unter <a href="/versand-zahlung/">Versand & Zahlung</a>.
+					</p>
+				</Fragment>
+			) : (
 				<p class="atc__sold-out">
 					Derzeit nicht verfügbar. Diese Packgrößen können momentan nicht
 					bestellt werden.
 				</p>
 			)}
-
-			<div class="atc__row">
-				<div class="atc__qty">
-					<button type="button" data-qty-step="-1" aria-label="Menge verringern">
-						−
-					</button>
-					<input
-						type="number"
-						name="quantity"
-						value="1"
-						min="1"
-						max="99"
-						aria-label="Menge"
-					/>
-					<button type="button" data-qty-step="1" aria-label="Menge erhöhen">
-						+
-					</button>
-				</div>
-
-				<button
-					class="btn btn--green atc__submit"
-					type="button"
-					data-add
-					disabled={!anyAvailable}
-				>
-					In den Warenkorb
-				</button>
-			</div>
-
-			<p class="atc__status" data-status role="status" aria-live="polite" />
 		</div>
 	)
 }
 
-
 <script>
-	import { el } from "../lib/dom";
+	import { CART_OPEN_EVENT } from "../lib/cart-state";
+	import { setText } from "../lib/dom";
+	import { formatEur, formatPercent, lineTotal, MAX_QUANTITY, quantityDiscountRate } from "../lib/pricing";
 
-	/**
-	 * `lib/cart.ts` pulls in the 141 kB Medusa SDK. Nothing on a product page
-	 * needs it to render, and a visitor who only reads the page never needs it at
-	 * all, so it is fetched on demand instead of at page load.
-	 *
-	 * The fetch is started as soon as the visitor shows intent — hovering,
-	 * touching or tabbing into the widget — so by the time the button is pressed
-	 * the module is normally already there. `warm()` is idempotent: the promise
-	 * is cached, and the click awaits the same one.
-	 */
-	let cartModule: Promise<typeof import("../lib/cart")> | null = null;
-	const warm = () => (cartModule ??= import("../lib/cart"));
+	const box = document.querySelector<HTMLElement>("[data-add-to-cart]");
+	const add = box?.querySelector<HTMLButtonElement>("[data-add]");
 
-	document.querySelectorAll<HTMLElement>("[data-add-to-cart]").forEach((root) => {
-		const qtyInput = root.querySelector<HTMLInputElement>('input[name="quantity"]');
-		const submit = root.querySelector<HTMLButtonElement>("[data-add]");
-		const status = root.querySelector<HTMLElement>("[data-status]");
+	// Neither is there while the shop is closed, and no button when all is sold out.
+	if (box && add) {
+		const input = box.querySelector<HTMLInputElement>('input[name="quantity"]')!;
+		const problem = box.querySelector<HTMLElement>("[data-add-problem]")!;
 
-		for (const event of ["pointerenter", "pointerdown", "focusin"] as const) {
-			root.addEventListener(event, warm, { once: true, passive: true });
-		}
+		const size = () => box.querySelector<HTMLInputElement>('input[name="variant"]:checked')!;
+		const within = (pieces: number) => Math.min(MAX_QUANTITY, Math.max(1, Math.trunc(pieces) || 1));
+		const quantity = () => within(Number(input.value));
 
-		const clampQty = (value: number) => Math.min(99, Math.max(1, value || 1));
+		const show = (name: string, text: string) => {
+			for (const element of document.querySelectorAll(`[data-atc="${name}"]`)) {
+				setText(element, text);
+			}
+		};
 
-		root.querySelectorAll<HTMLButtonElement>("[data-qty-step]").forEach((button) => {
-			button.addEventListener("click", () => {
-				if (!qtyInput) return;
-				const step = Number(button.dataset.qtyStep ?? 0);
-				qtyInput.value = String(clampQty(Number(qtyInput.value) + step));
-			});
-		});
+		const paint = () => {
+			const { price, title } = size().dataset;
+			const each = (pieces: number) => formatEur(lineTotal(Number(price), pieces) / pieces);
 
-		qtyInput?.addEventListener("change", () => {
-			qtyInput.value = String(clampQty(Number(qtyInput.value)));
-		});
-
-		submit?.addEventListener("click", async () => {
-			const selected =
-				root.querySelector<HTMLInputElement>('input[name="variant"]:checked') ??
-				root.querySelector<HTMLInputElement>(
-					'input[name="variant"]:not(:disabled)',
-				);
-			const variantId = selected?.value;
-
-			if (!variantId) {
-				if (status) status.textContent = "Bitte eine Packgröße wählen.";
-				return;
+			for (const offer of box.querySelectorAll<HTMLButtonElement>("[data-offer]")) {
+				const pieces = Number(offer.value);
+				offer.setAttribute("aria-pressed", String(pieces === quantity()));
+				setText(offer.querySelector("[data-offer-price]")!, each(pieces));
 			}
 
-			const quantity = clampQty(Number(qtyInput?.value ?? 1));
-			submit.disabled = true;
-			const original = submit.textContent;
-			submit.textContent = "Wird hinzugefügt …";
-			if (status) status.textContent = "";
+			const pieces = quantity();
+			const rate = quantityDiscountRate(pieces);
+			show("choice", `${pieces} × ${title}`);
+			show("total", formatEur(lineTotal(Number(price), pieces)));
+			show(
+				"calculation",
+				// From the full price: a discounted one is rounded and would not add up.
+				`${pieces} × ${formatEur(Number(price))}` +
+					(rate > 0 ? ` −\u00a0${formatPercent(rate)}\u00a0Mengenrabatt` : ""),
+			);
+			problem.textContent = "";
+		};
 
+		const setQuantity = (pieces: number) => {
+			input.value = String(within(pieces));
+			paint();
+		};
+
+		box.addEventListener("change", (event) => {
+			// Typed in, so it may be no quantity at all.
+			if (event.target === input) setQuantity(Number(input.value));
+			else paint();
+		});
+		input.addEventListener("input", paint);
+
+		box.addEventListener("click", (event) => {
+			const button = (event.target as Element).closest<HTMLButtonElement>("[data-step], [data-offer]");
+			if (!button) return;
+			const { step } = button.dataset;
+			setQuantity(step ? quantity() + Number(step) : Number(button.value));
+		});
+
+		// `aria-disabled`, because a button that is disabled loses the focus, and the
+		// panel has to give it back when it closes.
+		const setBusy = (busy: boolean) => {
+			add.setAttribute("aria-disabled", String(busy));
+			add.querySelector<HTMLElement>("[data-add-label]")!.hidden = busy;
+			add.querySelector<HTMLElement>("[data-add-busy]")!.hidden = !busy;
+		};
+
+		add.addEventListener("click", async () => {
+			if (add.getAttribute("aria-disabled") === "true") return;
+			const variantId = size().value;
+			const pieces = quantity();
+			problem.textContent = "";
+			setBusy(true);
+
+			// Not imported above: it brings the 141 kB Medusa SDK along, which a visitor
+			// who only reads the page never needs. The panel fetches it as soon as
+			// somebody reaches for this box.
+			const cart = import("../lib/cart");
 			try {
-				const { addLine } = await warm();
-				await addLine(variantId, quantity);
-				submit.textContent = "Zum Warenkorb hinzugefügt ✓";
-				if (status) {
-					const link = el("a", "Warenkorb ansehen →");
-					link.href = "/warenkorb/";
-					status.replaceChildren(link);
-				}
-				window.setTimeout(() => {
-					submit.textContent = original;
-					submit.disabled = false;
-				}, 2000);
+				await (await cart).addLine(variantId, pieces);
+				window.dispatchEvent(new Event(CART_OPEN_EVENT));
 			} catch (error) {
 				console.error(error);
 				// The page may be older than the last sale, so ask what is left now.
-				const shortage = await warm()
-					.then((cart) => cart.shortageWhenAdding(variantId, quantity))
+				const shortage = await cart
+					.then(({ shortageWhenAdding }) => shortageWhenAdding(variantId, pieces))
 					.catch(() => null);
-				submit.textContent = original;
-				submit.disabled = false;
-				if (status) {
-					status.textContent =
-						shortage ??
-						"Der Artikel konnte nicht hinzugefügt werden. Bitte erneut versuchen.";
-				}
+				problem.textContent =
+					shortage ?? "Der Artikel konnte nicht hinzugefügt werden. Bitte erneut versuchen.";
 			}
+			setBusy(false);
 		});
-	});
+
+		// The bar at the bottom of a phone leads here, so not while this is in view.
+		const bar = document.querySelector("[data-atc-bar]");
+		if (bar) {
+			new IntersectionObserver(([{ isIntersecting }]) => {
+				bar.toggleAttribute("data-away", isIntersecting);
+			}).observe(add);
+		}
+
+		// After a reload, browsers fill in what was chosen before it.
+		paint();
+	}
 </script>
 
 <style>
 	.atc {
-		margin: 0 0 1.25rem;
-	}
-	.atc__sizes {
 		display: grid;
-		gap: 0.5rem;
-		margin-bottom: 1rem;
+		grid-template-columns: minmax(0, 1fr);
+		gap: 1.25rem;
 	}
-	/* Closed-shop variant of .atc__sizes: same rows, nothing to click. */
+	.atc p {
+		margin: 0;
+	}
+	.atc fieldset {
+		min-width: 0;
+		margin: 0;
+		padding: 0;
+		border: 0;
+	}
+	.atc__label {
+		margin: 0 0 0.5rem;
+		padding: 0;
+		color: var(--c-muted);
+		font-size: 0.78rem;
+		font-weight: 700;
+		letter-spacing: 0.05em;
+		text-transform: uppercase;
+	}
+
+	.atc__sizes,
+	.atc__offers {
+		display: grid;
+		grid-template-columns: repeat(auto-fit, minmax(var(--tile, 5rem), 1fr));
+		gap: 0.5rem;
+	}
+	.atc__offers {
+		--tile: 6.6rem;
+	}
+	.atc__tile {
+		position: relative;
+		display: grid;
+		align-content: center;
+		justify-items: center;
+		gap: 0.1rem;
+		min-height: 4.5rem;
+		padding: 0.6rem 0.4rem;
+		border: 1px solid var(--c-border);
+		border-radius: var(--radius-sm);
+		background: var(--c-white);
+		color: var(--c-ink);
+		font: inherit;
+		font-size: 0.8rem;
+		line-height: 1.35;
+		text-align: center;
+		cursor: pointer;
+		transition: border-color 0.15s ease, background-color 0.15s ease;
+	}
+	.atc__tile:hover {
+		border-color: var(--c-green);
+	}
+	.atc__tile:has(input:checked),
+	.atc__tile[aria-pressed="true"] {
+		border-color: var(--c-green);
+		box-shadow: inset 0 0 0 1px var(--c-green);
+		background: var(--c-mint);
+	}
+	.atc__tile:focus-visible,
+	.atc__tile:has(input:focus-visible) {
+		outline: 2px solid var(--c-green);
+		outline-offset: 2px;
+	}
+	.atc__size-title,
+	.atc__tile strong {
+		font-size: 1rem;
+		font-weight: 700;
+	}
+	.atc__size-price {
+		color: var(--c-navy);
+		font-weight: 600;
+	}
+	.atc__saving {
+		color: var(--c-green-dark);
+		font-weight: 700;
+	}
+	/* A sold-out size stays listed so the customer knows it exists, but it must
+	   not read as a choice. */
+	.atc__size:has(input:disabled) {
+		border-color: var(--c-border);
+		cursor: not-allowed;
+		opacity: 0.55;
+	}
+	.atc__size:has(input:disabled) .atc__size-price {
+		text-decoration: line-through;
+	}
+	.atc__sold-out {
+		padding: 0.7rem 0.9rem;
+		border-radius: var(--radius-sm);
+		background: var(--c-warn-bg);
+		color: var(--c-warn-ink);
+		font-size: 0.85rem;
+	}
+
+	.atc__small {
+		color: var(--c-muted);
+		font-size: 0.8rem;
+	}
+	.atc__offers + .atc__small {
+		margin-top: 0.5rem;
+	}
+
+	.atc__sum {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 1rem;
+	}
+	.atc__quantity {
+		display: flex;
+		border: 1px solid var(--c-border);
+		border-radius: var(--radius-sm);
+	}
+	.atc__quantity button {
+		width: 44px;
+		min-height: 44px;
+		padding: 0;
+		border: 0;
+		border-radius: var(--radius-sm);
+		background: none;
+		color: var(--c-navy);
+		font: inherit;
+		font-size: 1.1rem;
+		font-weight: 700;
+		cursor: pointer;
+		touch-action: manipulation;
+	}
+	.atc__quantity button:hover {
+		background: var(--c-surface-2);
+	}
+	.atc__quantity input {
+		width: 2.6rem;
+		padding: 0;
+		border: 0;
+		border-radius: 4px;
+		background: none;
+		color: inherit;
+		font: inherit;
+		font-weight: 700;
+		text-align: center;
+		appearance: textfield;
+	}
+	.atc__quantity input::-webkit-outer-spin-button,
+	.atc__quantity input::-webkit-inner-spin-button {
+		appearance: none;
+		margin: 0;
+	}
+	.atc__quantity :focus-visible {
+		outline: 2px solid var(--c-green);
+	}
+	.atc__total {
+		color: var(--c-muted);
+		font-size: 0.8rem;
+		text-align: right;
+	}
+	.atc__total strong {
+		display: block;
+		color: var(--c-green-dark);
+		font-size: 1.9rem;
+		font-weight: 800;
+		letter-spacing: -0.02em;
+		line-height: 1.1;
+	}
+
+	.atc__submit {
+		justify-content: center;
+		padding: 1rem;
+		border-radius: var(--radius-sm);
+		font-size: 1.05rem;
+	}
+	.atc__submit[aria-disabled="true"] {
+		opacity: 0.7;
+		cursor: progress;
+	}
+	.atc__problem {
+		color: var(--c-crit-ink);
+		font-size: 0.88rem;
+		font-weight: 600;
+	}
+	/* Out of the grid, or its gap would show. */
+	.atc__problem:empty {
+		position: absolute;
+	}
+
+	/* Closed: the same rows, nothing to click. */
+	.atc :global([role="note"]) {
+		margin: 0;
+	}
 	.atc__list {
 		display: grid;
 		gap: 0.5rem;
-		margin: 0 0 1rem;
+		margin: 0;
 		padding: 0;
 		list-style: none;
 	}
 	.atc__list li {
 		display: flex;
-		align-items: center;
+		justify-content: space-between;
 		gap: 0.6rem;
 		padding: 0.7rem 0.9rem;
 		border: 1px solid var(--c-border);
 		border-radius: var(--radius-sm);
-	}
-	.atc__size {
-		display: flex;
-		align-items: center;
-		gap: 0.6rem;
-		padding: 0.7rem 0.9rem;
-		border: 1px solid var(--c-border);
-		border-radius: var(--radius-sm);
-		cursor: pointer;
-		transition: border-color 0.15s ease, background-color 0.15s ease;
-	}
-	.atc__size:hover {
-		border-color: var(--c-green);
-	}
-	.atc__size:has(input:checked) {
-		border-color: var(--c-green);
-		background: var(--c-mint);
-	}
-	.atc__size input {
-		accent-color: var(--c-green);
-	}
-	.atc__size-title {
-		font-weight: 600;
-	}
-	.atc__size-price {
-		margin-left: auto;
-		font-weight: 700;
-		color: var(--c-navy);
-	}
-	/* A sold-out size stays listed so the customer knows it exists, but it must
-	   not read as a choice. */
-	.atc__size--out {
-		cursor: not-allowed;
-		opacity: 0.55;
-	}
-	.atc__size--out:hover {
-		border-color: var(--c-border);
-	}
-	.atc__size--out .atc__size-price {
-		text-decoration: line-through;
-	}
-	.atc__size-note {
-		margin-left: auto;
-		font-size: 0.78rem;
-		color: var(--c-muted);
-	}
-	.atc__size--out .atc__size-price + .atc__size-note {
-		margin-left: 0.6rem;
-	}
-	.atc__sold-out {
-		background: var(--c-warn-bg);
-		color: var(--c-warn-ink);
-		border-radius: var(--radius-sm);
-		padding: 0.7rem 0.9rem;
-		font-size: 0.85rem;
-		margin: 0 0 1rem;
-	}
-	.atc__row {
-		display: flex;
-		gap: 0.75rem;
-		align-items: stretch;
-	}
-	.atc__qty {
-		display: flex;
-		align-items: center;
-		border: 1px solid var(--c-border);
-		border-radius: 999px;
-		overflow: hidden;
-	}
-	.atc__qty button {
-		border: none;
-		background: transparent;
-		font-size: 1.1rem;
-		font-weight: 700;
-		width: 2.2rem;
-		cursor: pointer;
-		color: var(--c-navy);
-	}
-	.atc__qty button:hover {
-		background: var(--c-blue-tint);
-	}
-	.atc__qty input {
-		width: 2.6rem;
-		border: none;
-		text-align: center;
-		font-family: inherit;
-		font-size: 0.95rem;
-		font-weight: 600;
-		outline: none;
-		-moz-appearance: textfield;
-		appearance: textfield;
-	}
-	.atc__qty input::-webkit-outer-spin-button,
-	.atc__qty input::-webkit-inner-spin-button {
-		-webkit-appearance: none;
-		margin: 0;
-	}
-	.atc__submit {
-		flex: 1;
-		justify-content: center;
-	}
-	/* Success is the green link; plain text here always means it did not work. */
-	.atc__status {
-		margin: 0.6rem 0 0;
-		font-size: 0.85rem;
-		color: var(--c-crit-ink);
-		min-height: 1.2em;
-	}
-	.atc__status :global(a) {
-		color: var(--c-green-dark);
-		font-weight: 600;
 	}
 </style>

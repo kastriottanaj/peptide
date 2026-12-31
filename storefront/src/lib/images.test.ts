@@ -7,7 +7,7 @@
  *    pin the alt-text wording and the above-the-fold classification, which are
  *    the two decisions everything else derives from.
  *
- * 2. **Source scans** over the three `.astro` files that render an `<img>`.
+ * 2. **Source scans** over the `.astro` files that render an `<img>`.
  *    These always run, and they are the tests that actually bite today: no
  *    product in the catalog carries a thumbnail, so `dist/` contains zero
  *    `<img>` elements and a built-output-only check would pass vacuously while
@@ -52,6 +52,7 @@ const source = (relative: string): string =>
  */
 const IMAGE_SOURCES = {
 	card: "components/ProductCard.astro",
+	cart: "components/CartContents.astro",
 	stackBuilder: "components/StackBuilder.astro",
 	spotlight: "pages/index.astro",
 	detail: "pages/produkte/[handle].astro",
@@ -205,7 +206,7 @@ test("every <img> in the source declares width, height and decoding", () => {
 
 test("every <img> in the source states how it loads", () => {
 	// An omitted `loading` is eager by default, which is a decision made by
-	// accident. Each of the three has to say which it is.
+	// accident. Each of them has to say which it is.
 	const wrong: string[] = [];
 	for (const relative of Object.values(IMAGE_SOURCES)) {
 		for (const tag of imgTags(relative)) {
@@ -281,6 +282,7 @@ test("decorative inline SVG is hidden from assistive technology", () => {
 	// graphic on every page.
 	const DECORATIVE = [
 		IMAGE_SOURCES.card,
+		IMAGE_SOURCES.cart,
 		IMAGE_SOURCES.stackBuilder,
 		IMAGE_SOURCES.spotlight,
 		IMAGE_SOURCES.detail,

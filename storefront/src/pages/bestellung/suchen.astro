@@ -1,6 +1,7 @@
 ---
 import OrderStatus from "../../components/OrderStatus.astro";
 import PaymentDetails from "../../components/PaymentDetails.astro";
+import TransferReport from "../../components/TransferReport.astro";
 import BaseLayout from "../../layouts/BaseLayout.astro";
 ---
 
@@ -39,7 +40,9 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 			<p class="status" data-r-date></p>
 
 			<OrderStatus />
-			<PaymentDetails heading="h3" />
+			<PaymentDetails heading="h3">
+				<TransferReport slot="end" />
+			</PaymentDetails>
 
 			<h3>Artikel</h3>
 			<ul class="lines" data-r-items></ul>

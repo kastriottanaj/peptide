@@ -288,9 +288,9 @@ account.
 Three consequences for any change you make here:
 
 - **Ordering is PAUSED** (2026-12-30, owner decision). `ORDERS_ENABLED=false` in
-  `/srv/peptides/.env`, so add-to-cart, the checkout form, the `add_to_cart`
-  WebMCP tool and cart completion are all off. **Do not reopen it without the
-  owner's explicit go-ahead**; the condition is the business bank account. The
+  `/srv/peptides/.env`, so add-to-cart, the cart panel, the checkout form, the
+  `add_to_cart` WebMCP tool and cart completion are all off. **Do not reopen it without
+  the owner's explicit go-ahead**; the condition is the business bank account. The
   switch lives in `storefront/src/lib/shop.ts` and
   `backend/apps/backend/src/api/middlewares.ts`; never change one app without
   the other. The shop took orders from 2026-08-15 until the pause, and

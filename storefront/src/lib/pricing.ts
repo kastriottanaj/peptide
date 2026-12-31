@@ -17,8 +17,9 @@
  *
  * See docs/specs/2026-07-26-checkout-workflow.md.
  */
+import type { HttpTypes } from "@medusajs/types";
 
-/** [minimum total quantity, discount rate] — highest threshold first. */
+/** [minimum quantity of one line, discount rate] — highest threshold first. */
 export const QUANTITY_DISCOUNT_TIERS: ReadonlyArray<readonly [number, number]> = [
 	[10, 0.15],
 	[9, 0.13],
@@ -29,6 +30,15 @@ export const QUANTITY_DISCOUNT_TIERS: ReadonlyArray<readonly [number, number]> =
 	[4, 0.05],
 	[3, 0.03],
 ];
+
+/**
+ * Quantities the product page offers with one click. All but the first are the
+ * start of a tier above, so that each can say what it saves.
+ */
+export const QUANTITY_OFFERS: readonly number[] = [1, 3, 5, 10];
+
+/** The most of one pack size that can be asked for. */
+export const MAX_QUANTITY = 99;
 
 export const SHIPPING_FEE_EUR = 10;
 export const FREE_SHIPPING_THRESHOLD_EUR = 100;
@@ -56,39 +66,13 @@ export function quantityDiscountRate(quantity: number): number {
 }
 
 /**
- * The best rate any single line in the cart has earned.
- *
- * Each qualifying line is discounted at its own tier, so this is the headline
- * figure — "bis zu X %" — rather than a rate applied to the whole cart.
+ * What a line costs after the discount its quantity earns, to the cent what Medusa
+ * charges. That needs the rounding: 5 × 29,90 € less 7 % is 139.035, but comes out
+ * as 139.03499999999997 here and would be shown as one cent less.
  */
-export function bestLineDiscountRate(lineQuantities: readonly number[]): number {
-	return lineQuantities.reduce(
-		(best, quantity) => Math.max(best, quantityDiscountRate(quantity)),
-		0,
-	);
-}
-
-/**
- * The next tier reachable by adding units to a single existing line, or null
- * when some line is already at the top tier.
- *
- * `missing` counts units of the SAME position, because that is what moves a
- * line into the next tier. Counting them across the cart overstated progress.
- */
-export function nextQuantityTier(
-	lineQuantities: readonly number[],
-): { quantity: number; rate: number; missing: number } | null {
-	const ascending = [...QUANTITY_DISCOUNT_TIERS].sort((a, b) => a[0] - b[0]);
-	// The line closest to a tier is the one with the most units; zero lines is
-	// still a valid question ("what does the first tier need?").
-	const bestLine = lineQuantities.reduce((best, quantity) => Math.max(best, quantity), 0);
-
-	for (const [minimum, rate] of ascending) {
-		if (bestLine < minimum) {
-			return { quantity: minimum, rate, missing: minimum - bestLine };
-		}
-	}
-	return null;
+export function lineTotal(unitPrice: number, quantity: number): number {
+	const total = unitPrice * quantity * (1 - quantityDiscountRate(quantity));
+	return Number(total.toPrecision(12));
 }
 
 export function formatEur(amount: number, currency = "EUR"): string {
@@ -96,6 +80,11 @@ export function formatEur(amount: number, currency = "EUR"): string {
 		style: "currency",
 		currency: currency.toUpperCase(),
 	}).format(amount);
+}
+
+/** `3 %` */
+export function formatPercent(rate: number): string {
+	return new Intl.NumberFormat("de-DE", { style: "percent" }).format(rate);
 }
 
 const CENTS = new Intl.NumberFormat("en-US", {
@@ -122,4 +111,47 @@ export function asShown(amount: number): number {
  */
 export function goodsDiscount(subtotal: number, afterDiscount: number): number {
 	return asShown(subtotal) - asShown(afterDiscount);
+}
+
+export interface CartTotals {
+	/** The goods before the discount. */
+	subtotal: number;
+	discount: number;
+	/** The goods after the discount: what free shipping depends on. */
+	goods: number;
+	/** What is missing until shipping is free, 0 once it is. */
+	untilFreeShipping: number;
+	shipping: number;
+	total: number;
+}
+
+/**
+ * What the cart costs, shipping included.
+ *
+ * Medusa knows the shipping cost only once the checkout has set an option. Until
+ * then this quotes the one rate there is, as the shop delivers to one country.
+ */
+export function cartTotals(
+	cart: Pick<
+		HttpTypes.StoreCart,
+		"item_subtotal" | "item_total" | "shipping_methods" | "shipping_total" | "total"
+	>,
+): CartTotals {
+	const subtotal = cart.item_subtotal ?? 0;
+	const goods = cart.item_total ?? subtotal;
+	const untilFreeShipping = Math.max(0, FREE_SHIPPING_THRESHOLD_EUR - goods);
+
+	const rate = untilFreeShipping > 0 ? SHIPPING_FEE_EUR : 0;
+	const { shipping, total } = cart.shipping_methods?.length
+		? { shipping: cart.shipping_total ?? 0, total: cart.total ?? 0 }
+		: { shipping: rate, total: goods + rate };
+
+	return {
+		subtotal,
+		discount: goodsDiscount(subtotal, goods),
+		goods,
+		untilFreeShipping,
+		shipping,
+		total,
+	};
 }

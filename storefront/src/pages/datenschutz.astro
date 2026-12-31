@@ -144,6 +144,11 @@ const SECTIONS: LegalSection[] = Object.values(S);
 		können jederzeit über die Einstellungen Ihres Browsers gelöscht werden.
 	</p>
 	<p>
+		Nach einer Bestellung legen wir außerdem eine Kopie dieser Bestellung im
+		Sitzungsspeicher (sessionStorage) Ihres Browsers ab, damit die Bestellseite
+		sofort erscheint. Ihr Browser löscht sie, wenn Sie den Tab schließen.
+	</p>
+	<p>
 		<strong>Rechtsgrundlage:</strong> § 25 Abs. 2 Nr. 2 TDDDG (unbedingt
 		erforderlich), Art. 6 Abs. 1 lit. f DSGVO. Für die Speicherung Ihrer
 		Einwilligungsentscheidung besteht zudem eine Nachweispflicht nach Art. 7
@@ -162,10 +167,11 @@ const SECTIONS: LegalSection[] = Object.values(S);
 	<p>
 		Zur Bearbeitung Ihrer Bestellung verarbeiten wir die von Ihnen angegebenen
 		Daten: Firma oder Einrichtung, Vor- und Nachname, E-Mail-Adresse, Rechnungs-
-		und Lieferanschrift, optional Telefonnummer und
-		Umsatzsteuer-Identifikationsnummer sowie die Angaben zu den bestellten
-		Artikeln. Mit Ihrer Bestellung speichern wir außerdem den Zeitpunkt, zu dem
-		Sie bestätigt haben, dass Sie geschäftlich bzw. institutionell bestellen.
+		und Lieferanschrift, optional Telefonnummer,
+		Umsatzsteuer-Identifikationsnummer und Bestellnotiz sowie die Angaben zu den
+		bestellten Artikeln. Mit Ihrer Bestellung speichern wir außerdem den
+		Zeitpunkt, zu dem Sie bestätigt haben, dass Sie geschäftlich bzw.
+		institutionell bestellen.
 	</p>
 	{
 		ORDER_EMAIL_ENABLED && (

@@ -1,6 +1,6 @@
 /**
  * How the order pages present the Banküberweisung: what fills
- * `PaymentDetails.astro`.
+ * `PaymentDetails.astro` and `TransferReport.astro`.
  *
  * The account itself is not part of the storefront: the backend sends it along
  * with an order, and this module only shows it. Nothing under `storefront/` may
@@ -119,13 +119,13 @@ export function showTransferReport(
 	reportedAt: string | null,
 	report: () => Promise<string>,
 ): void {
-	const heading = root.querySelector<HTMLElement>("[data-pay-heading]")!;
+	const heading = root.querySelector<HTMLElement>("[data-pay-heading]");
 	const offer = root.querySelector<HTMLElement>("[data-report-offer]")!;
 	const button = root.querySelector<HTMLButtonElement>("[data-report-button]")!;
 	const note = root.querySelector<HTMLElement>("[data-report-note]")!;
 
 	const show = (date: string | null) => {
-		heading.textContent = date ? "Angaben zur Überweisung" : "Jetzt überweisen";
+		if (heading) heading.textContent = date ? "Angaben zur Überweisung" : "Jetzt überweisen";
 		offer.hidden = date !== null;
 		note.textContent = date ? `Überweisung gemeldet am ${formatDate(date)}. Vielen Dank.` : "";
 	};

@@ -1,5 +1,7 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import CartContents from "../components/CartContents.astro";
+import CartPlaceholder from "../components/CartPlaceholder.astro";
 import OrdersClosedNotice from "../components/OrdersClosedNotice.astro";
 import { listDeliveryCountries } from "../lib/medusa";
 import { PAYMENT_TERM_DAYS } from "../lib/pricing";
@@ -7,27 +9,26 @@ import { ORDERS_ENABLED } from "../lib/shop";
 
 /**
  * Single-page checkout, mirroring the peptidebestellung.de flow: contact and
- * address, optional discount code, payment method, mandatory confirmation.
- * Client-rendered, because the cart only exists in the browser.
+ * address, optional discount code, payment, note and mandatory confirmations, beside
+ * the cart, which can still be changed here. Client-rendered, because the cart only
+ * exists in the browser.
  *
  * The country list is resolved from the Medusa region at build time rather than
  * hard-coded: offering a country the region does not cover makes the order fail
  * on submit with a raw backend message, after the form is already filled in.
  *
  * While orders are closed the form is not rendered at all, so there is no
- * country list to resolve and no reason to call Medusa at build time. The script
- * below is already wrapped in `if (form)`, so it becomes inert on its own.
+ * country list to resolve and no reason to call Medusa at build time.
  */
 const countries = ORDERS_ENABLED ? await listDeliveryCountries() : [];
 const onlyCountry = countries.length === 1 ? countries[0].label : null;
 ---
 
-<BaseLayout title="Kasse" description="Bestellung abschließen.">
-	<h1>Kasse</h1>
-
+<BaseLayout title="Kasse" description="Bestellung abschließen." cartDrawer={false}>
 	{
 		!ORDERS_ENABLED && (
 			<Fragment>
+				<h1>Kasse</h1>
 				<OrdersClosedNotice />
 				<a class="btn btn--green" href="/produkte/">
 					Sortiment ansehen
@@ -37,328 +38,268 @@ const onlyCountry = countries.length === 1 ? countries[0].label : null;
 	}
 
 	{ORDERS_ENABLED && (
-	<Fragment>
-	<p data-checkout-loading>Warenkorb wird geladen …</p>
+	<div data-checkout>
+		<span class="eyebrow">Kasse</span>
+		<h1>Bestellung abschließen</h1>
 
-	<div data-checkout-empty hidden>
-		<p>Ihr Warenkorb ist leer.</p>
-		<a class="btn btn--green" href="/produkte/">Sortiment ansehen</a>
-	</div>
+		<CartPlaceholder />
 
-	<form class="checkout" data-checkout-form hidden novalidate>
-		<div class="checkout__main">
-			<section class="card">
-				<h2>Kontakt</h2>
-				{/* Required because the shop sells to businesses only: an optional field
-				    would say that it does not matter who is buying. */}
-				<label>
-					Firma oder Einrichtung *
-					<input
-						name="company"
-						required
-						autocomplete="organization"
-						aria-describedby="company-hint"
-					/>
-				</label>
-				<p class="hint" id="company-hint">
-					Wir beliefern nur Unternehmen, Labore und Einrichtungen. Kein Firmenname?
-					Dann geben Sie bitte Ihre Berufs- oder Geschäftsbezeichnung an.
-				</p>
-				<div class="grid2">
-					<label>Vorname *<input name="first_name" required autocomplete="given-name" /></label>
-					<label>Nachname *<input name="last_name" required autocomplete="family-name" /></label>
-				</div>
-				<label>E-Mail *<input name="email" type="email" required autocomplete="email" /></label>
-				<div class="grid2">
-					<label>Telefon<input name="phone" type="tel" autocomplete="tel" /></label>
-					<label>USt-IdNr.<input name="vat_id" /></label>
-				</div>
-			</section>
+		<form class="checkout" data-checkout-form data-cart-state="filled" hidden novalidate>
+			{/* On phones only, where the summary comes after the form. */}
+			<details class="card fold">
+				<summary>
+					<span>Warenkorb <span class="fold__count" data-cart="count"></span></span>
+					<strong data-cart="total"></strong>
+				</summary>
+				<CartContents />
+			</details>
 
-			<section class="card">
-				<h2>Rechnungs- und Lieferadresse</h2>
-				<label>Straße und Hausnummer *<input name="address_1" required autocomplete="street-address" /></label>
-				<div class="grid2">
-					<label>PLZ *<input name="postal_code" required autocomplete="postal-code" /></label>
-					<label>Ort *<input name="city" required autocomplete="address-level2" /></label>
-				</div>
-				<label>
-					Land *
-					<select
-						name="country_code"
-						required
-						aria-describedby={onlyCountry && "country-hint"}
-					>
-						{countries.map((c) => <option value={c.code}>{c.label}</option>)}
-					</select>
-				</label>
-				{onlyCountry && (
-					<p class="hint" id="country-hint">
-						Wir liefern derzeit nur nach {onlyCountry}.
+			<div class="checkout__main">
+				<section class="card">
+					<h2>Kontaktdaten und Lieferadresse</h2>
+					{/* Required because the shop sells to businesses only: an optional field
+					    would say that it does not matter who is buying. */}
+					<label>
+						Firma oder Einrichtung *
+						<input
+							name="company"
+							required
+							autocomplete="organization"
+							aria-describedby="company-hint"
+						/>
+					</label>
+					<p class="hint" id="company-hint">
+						Wir beliefern nur Unternehmen, Labore und Einrichtungen. Kein Firmenname?
+						Dann geben Sie bitte Ihre Berufs- oder Geschäftsbezeichnung an.
 					</p>
-				)}
-			</section>
+					<div class="grid2">
+						<label>Vorname *<input name="first_name" required autocomplete="given-name" /></label>
+						<label>Nachname *<input name="last_name" required autocomplete="family-name" /></label>
+						<label>E-Mail *<input name="email" type="email" required autocomplete="email" /></label>
+						<label>Telefon (optional)<input name="phone" type="tel" autocomplete="tel" /></label>
+					</div>
+					<label>Straße und Hausnummer *<input name="address_1" required autocomplete="address-line1" /></label>
+					<label>
+						Adresszusatz (optional)
+						<input name="address_2" autocomplete="address-line2" placeholder="z. B. Gebäude, Etage oder Abteilung" />
+					</label>
+					<div class="grid2">
+						<label>PLZ *<input name="postal_code" required autocomplete="postal-code" /></label>
+						<label>Ort *<input name="city" required autocomplete="address-level2" /></label>
+					</div>
+					<div class="grid2">
+						<label>
+							Land *
+							<select name="country_code" required aria-describedby="address-hint">
+								{countries.map((c) => <option value={c.code}>{c.label}</option>)}
+							</select>
+						</label>
+						<label>USt-IdNr. (optional)<input name="vat_id" /></label>
+					</div>
+					<p class="hint" id="address-hint">
+						{onlyCountry && `Wir liefern derzeit nur nach ${onlyCountry}. `}
+						Die Lieferadresse ist zugleich die Rechnungsadresse.
+					</p>
+				</section>
 
-			<section class="card">
-				<h2>Rabattcode</h2>
-				<div class="promo">
-					<input name="promo_code" placeholder="Code eingeben" aria-label="Rabattcode" />
-					<button class="btn btn--green btn--sm" type="button" data-apply-promo>Einlösen</button>
-				</div>
-				<p class="promo__msg" data-promo-msg role="status" aria-live="polite"></p>
-			</section>
+				<section class="card">
+					<h2>Rabattcode</h2>
+					{/* Belongs to a form of its own, or Enter in this field would place the
+					    order. */}
+					<div class="promo">
+						<input form="promo" name="promo_code" placeholder="Code eingeben" aria-label="Rabattcode" />
+						<button form="promo" class="btn btn--green btn--sm">Einlösen</button>
+					</div>
+					<p class="promo__msg" data-promo-msg role="status"></p>
+				</section>
 
-			<section class="card">
-				<h2>Versand</h2>
-				<div data-shipping-options class="shipping"></div>
-			</section>
+				<section class="card">
+					<h2>Versand</h2>
+					<div data-shipping-options class="shipping"></div>
+				</section>
 
-			<section class="card">
-				<h2>Zahlung per Banküberweisung</h2>
-				<p class="muted">
-					Nach dem Absenden erhalten Sie Bestellnummer, IBAN, Empfänger, Betrag
-					und Verwendungszweck. Bitte überweisen Sie dann innerhalb
-					von {PAYMENT_TERM_DAYS} Tagen. Die Ware wird nach Zahlungseingang
-					versandt.
-				</p>
-			</section>
+				<section class="card">
+					<h2>Zahlung per Banküberweisung</h2>
+					<ol class="steps">
+						<li>Sie senden Ihre Bestellung ab.</li>
+						<li>
+							Danach sehen Sie Bestellnummer, IBAN, Empfänger, Betrag und
+							Verwendungszweck.
+						</li>
+						<li>
+							Bitte überweisen Sie dann innerhalb von {PAYMENT_TERM_DAYS} Tagen.
+							Die Ware wird nach Zahlungseingang versandt.
+						</li>
+					</ol>
+				</section>
 
-			{/* Two separate confirmations, deliberately. The first is what makes the
-			    B2B position on /widerruf/ and in AGB § 2 defensible at all: without
-			    a customer actually confirming they order commercially, "kein
-			    Verbraucherwiderrufsrecht" would be a claim about someone we never
-			    asked, and a consumer who slipped through would gain twelve months
-			    to withdraw instead of fourteen days (§ 356 Abs. 3 BGB). Merging it
-			    into the terms checkbox would bury the one statement the customer is
-			    actually making about themselves.
-			    See docs/specs/2026-08-15-b2b-only.md. */}
-			<section class="card">
-				<label class="confirm">
-					<input type="checkbox" name="business" required />
-					<span>
-						Ich bestelle ausschließlich geschäftlich bzw. institutionell und bin
-						kein Verbraucher im Sinne des § 13 BGB. Die Produkte werden
-						ausschließlich für
-						{" "}<a href="/forschungszwecke/" target="_blank"
-							>Forschungs-, Analyse- und Laborzwecke</a
-						>{" "}beschafft. *
-					</span>
-				</label>
-				<label class="confirm">
-					<input type="checkbox" name="terms" required />
-					<span>
-						Ich habe die <a href="/agb/" target="_blank">AGB</a> und
-						die <a href="/datenschutz/" target="_blank">Datenschutzerklärung</a>
-						{" "}gelesen und akzeptiere sie. *
-					</span>
-				</label>
-			</section>
-		</div>
+				<section class="card">
+					<h2>Bestellnotiz</h2>
+					<label>
+						Ihre Notiz (optional)
+						<textarea
+							name="order_note"
+							rows="3"
+							maxlength="500"
+							placeholder="z. B. Ihre interne Bestellnummer"
+						></textarea>
+					</label>
+				</section>
 
-		<aside class="checkout__summary card">
-			<h2>Bestellübersicht</h2>
-			<ul class="sum__lines" data-summary-lines></ul>
-
-			<div class="sum__row"><span>Zwischensumme</span><span data-sum-subtotal></span></div>
-			<div class="sum__row" data-sum-discount-row hidden>
-				<span>Rabatt</span><span data-sum-discount></span>
+				{/* Two separate confirmations, deliberately. The first is what makes the
+				    B2B position on /widerruf/ and in AGB § 2 defensible at all: without
+				    a customer actually confirming they order commercially, "kein
+				    Verbraucherwiderrufsrecht" would be a claim about someone we never
+				    asked, and a consumer who slipped through would gain twelve months
+				    to withdraw instead of fourteen days (§ 356 Abs. 3 BGB). Merging it
+				    into the terms checkbox would bury the one statement the customer is
+				    actually making about themselves.
+				    See docs/specs/2026-08-15-b2b-only.md. */}
+				<section class="card">
+					<h2>Bestätigung</h2>
+					<label class="confirm">
+						<input type="checkbox" name="business" required />
+						<span>
+							Ich bestelle ausschließlich geschäftlich bzw. institutionell und bin
+							kein Verbraucher im Sinne des § 13 BGB. Die Produkte werden
+							ausschließlich für
+							{" "}<a href="/forschungszwecke/" target="_blank"
+								>Forschungs-, Analyse- und Laborzwecke</a
+							>{" "}beschafft. *
+						</span>
+					</label>
+					<label class="confirm">
+						<input type="checkbox" name="terms" required />
+						<span>
+							Ich habe die <a href="/agb/" target="_blank">AGB</a> und
+							die <a href="/datenschutz/" target="_blank">Datenschutzerklärung</a>
+							{" "}gelesen und akzeptiere sie. *
+						</span>
+					</label>
+				</section>
 			</div>
-			<div class="sum__row"><span>Versand</span><span data-sum-shipping>—</span></div>
-			<div class="sum__row sum__row--total"><span>Gesamt</span><span data-sum-total></span></div>
 
-			<p class="checkout__error" data-checkout-error role="alert" hidden></p>
+			<aside class="checkout__side">
+				<section class="card">
+					<h2>Zusammenfassung</h2>
+					<CartContents />
+				</section>
 
-			<button class="btn btn--green checkout__submit" type="submit" data-submit disabled>
-				Zahlungspflichtig bestellen
-			</button>
-			<a class="checkout__back" href="/warenkorb/">← Zurück zum Warenkorb</a>
-		</aside>
-	</form>
-	</Fragment>
+				<div class="card pay">
+					<p class="pay__error" data-checkout-error role="alert" hidden></p>
+					<p class="pay__total">Gesamt inkl. Versand <strong data-cart="total"></strong></p>
+					<button class="btn btn--green pay__submit" type="submit" data-submit disabled>
+						Zahlungspflichtig bestellen
+					</button>
+				</div>
+			</aside>
+		</form>
+		<form id="promo" data-promo-form></form>
+	</div>
 	)}
 
 	<script>
 		import {
-			getCart,
-			setCustomerDetails,
-			setDeliveryCountry,
 			applyPromoCode,
-			listShippingOptions,
 			chooseShippingOption,
 			completeOrder,
+			getCart,
+			listShippingOptions,
+			setCustomerDetails,
+			setDeliveryCountry,
 			shortagesInCart,
 		} from "../lib/cart";
-		import { formatEur, goodsDiscount } from "../lib/pricing";
-		import { el, summaryLine } from "../lib/dom";
+		import { latestCart } from "../lib/cart-state";
+		import { cartView } from "../lib/cart-view";
+		import { el } from "../lib/dom";
+		import { formatEur } from "../lib/pricing";
 
-		const loading = document.querySelector<HTMLElement>("[data-checkout-loading]");
-		const empty = document.querySelector<HTMLElement>("[data-checkout-empty]");
-		const form = document.querySelector<HTMLFormElement>("[data-checkout-form]");
+		type ShippingOption = Awaited<ReturnType<typeof listShippingOptions>>[number];
 
-		if (form) {
-			const errorEl = form.querySelector<HTMLElement>("[data-checkout-error]");
-			const submit = form.querySelector<HTMLButtonElement>("[data-submit]");
-			const promoMsg = form.querySelector<HTMLElement>("[data-promo-msg]");
-			const shippingBox = form.querySelector<HTMLElement>("[data-shipping-options]");
+		const root = document.querySelector<HTMLElement>("[data-checkout]");
+
+		// Not in the page while ordering is closed.
+		if (root) {
+			const form = root.querySelector<HTMLFormElement>("[data-checkout-form]")!;
+			const promoForm = root.querySelector<HTMLFormElement>("[data-promo-form]")!;
+			const submit = root.querySelector<HTMLButtonElement>("[data-submit]")!;
+			const errorEl = root.querySelector<HTMLElement>("[data-checkout-error]")!;
+			const promoMsg = root.querySelector<HTMLElement>("[data-promo-msg]")!;
+			const shippingBox = root.querySelector<HTMLElement>("[data-shipping-options]")!;
+			const country = root.querySelector<HTMLSelectElement>('select[name="country_code"]')!;
 
 			const showError = (message: string) => {
-				if (!errorEl) return;
 				errorEl.textContent = message;
-				errorEl.toggleAttribute("hidden", !message);
+				errorEl.hidden = !message;
 			};
 
 			/**
 			 * The submit button is the moment the customer agrees to a price, so it
 			 * stays disabled while the cart on the server and the total on screen can
-			 * disagree. Every shipping mutation is in flight for a moment during which
-			 * the visible total is stale; arming the button then is what allowed a
-			 * customer to approve one total and receive an order with a higher one.
+			 * disagree: while a change is on its way, and until the server has accepted
+			 * the shipping option that is checked. Arming the button any earlier is what
+			 * allowed a customer to approve one total and receive an order with a higher
+			 * one.
 			 */
 			let pendingCartWrites = 0;
-			let submitting = false;
-			/**
-			 * The shipping option the server has actually accepted. The summary total
-			 * is only trustworthy while this matches the checked radio, so the button
-			 * stays disabled until a real option is bound.
-			 */
 			let boundShippingOptionId: string | null = null;
 			const syncSubmitState = () => {
-				if (!submit) return;
-				submit.disabled =
-					submitting || pendingCartWrites > 0 || boundShippingOptionId === null;
+				submit.disabled = pendingCartWrites > 0 || boundShippingOptionId === null;
 			};
 
-			const withCartWrite = async <T,>(work: () => Promise<T>): Promise<T> => {
+			/** One change after the other, so that the last answer is the latest cart. */
+			let queue: Promise<unknown> = Promise.resolve();
+			const withCartWrite = <T,>(work: () => Promise<T>): Promise<T> => {
 				pendingCartWrites += 1;
 				syncSubmitState();
-				try {
-					return await work();
-				} finally {
-					pendingCartWrites -= 1;
-					syncSubmitState();
-				}
+				showError("");
+
+				const result = queue.then(work);
+				queue = result
+					.catch(() => undefined)
+					.then(() => {
+						pendingCartWrites -= 1;
+						syncSubmitState();
+					});
+				return result;
 			};
 
-			const paint = (cart: Awaited<ReturnType<typeof getCart>>) => {
-				if (!cart) return;
-				const currency = cart.currency_code ?? "eur";
+			const load = cartView(root, withCartWrite);
 
-				const lines = form.querySelector<HTMLElement>("[data-summary-lines]");
-				if (lines) {
-					lines.replaceChildren(
-						...(cart.items ?? []).map((item) =>
-							summaryLine({
-								quantity: item.quantity,
-								title: item.product_title,
-								variantTitle: item.variant_title,
-								price: formatEur(item.total ?? 0, currency),
-							}),
-						),
-					);
-				}
-
-				const set = (selector: string, value: string) => {
-					const el = form.querySelector<HTMLElement>(selector);
-					if (el) el.textContent = value;
-				};
-
-				// item_subtotal is merchandise only; `subtotal` folds in shipping
-				// once a shipping method is set.
-				const subtotal = cart.item_subtotal ?? cart.subtotal ?? 0;
-				set("[data-sum-subtotal]", formatEur(subtotal, currency));
-				set("[data-sum-total]", formatEur(cart.total ?? 0, currency));
-
-				// A dash means not known yet, 0,00 € means free.
-				set(
-					"[data-sum-shipping]",
-					cart.shipping_methods?.length
-						? formatEur(cart.shipping_total ?? 0, currency)
-						: "—",
-				);
-
-				const discount = goodsDiscount(subtotal, cart.item_total ?? subtotal);
-				const discountRow = form.querySelector<HTMLElement>("[data-sum-discount-row]");
-				if (discountRow) {
-					discountRow.toggleAttribute("hidden", discount <= 0);
-					set("[data-sum-discount]", `− ${formatEur(discount, currency)}`);
-				}
-			};
-
-			const selectShipping = async (optionId: string) => {
+			const bindShipping = async (optionId: string) => {
 				boundShippingOptionId = null;
-				syncSubmitState();
-				try {
-					const cart = await withCartWrite(() => chooseShippingOption(optionId));
-					boundShippingOptionId = optionId;
-					paint(cart);
-					showError("");
-					// `withCartWrite` already ran its last `syncSubmitState()` from
-					// `finally`, while this was still null — so without re-syncing
-					// here the button never comes back and no order can be placed
-					// at all. Arming it is deliberately the last step: the option is
-					// bound on the server and the new total is on screen first, so
-					// the button is never live against a stale figure.
-					syncSubmitState();
-				} catch (error) {
-					console.error(error);
-					showError(
-						"Die Versandart konnte nicht gesetzt werden. Bitte erneut wählen.",
-					);
-				}
+				await chooseShippingOption(optionId);
+				boundShippingOptionId = optionId;
 			};
 
-			const loadShipping = async (cartId: string) => {
-				// Any reload invalidates the bound option: the country may have
-				// changed, so the previous option and its price no longer apply.
-				boundShippingOptionId = null;
-				syncSubmitState();
-				if (!shippingBox) return;
-				shippingBox.replaceChildren(el("p", "Versandarten werden geladen …", "muted"));
-
-				let options: Awaited<ReturnType<typeof listShippingOptions>>;
-				try {
-					options = await listShippingOptions(cartId);
-				} catch (error) {
-					console.error(error);
-					shippingBox.replaceChildren(
-						el("p", "Versandarten konnten nicht geladen werden.", "muted"),
-					);
-					return;
-				}
-
-				if (!options.length) {
-					shippingBox.replaceChildren(
-						el("p", "Für diese Adresse ist derzeit keine Versandart verfügbar.", "muted"),
-					);
-					return;
-				}
-
+			const showShippingProblem = (error: unknown) => {
+				console.error(error);
+				const retry = el("button", "Erneut versuchen", "btn btn--green btn--sm");
+				retry.type = "button";
+				retry.addEventListener("click", setUpShipping);
 				shippingBox.replaceChildren(
-					...options.map((option, index) => {
-						const label = el("label", undefined, "shipping__option");
+					el("p", "Die Versandart konnte nicht gesetzt werden.", "muted"),
+					retry,
+				);
+			};
 
-						const radio = document.createElement("input");
-						radio.type = "radio";
-						radio.name = "shipping_option";
-						radio.value = option.id;
-						radio.checked = index === 0;
-						radio.addEventListener("change", () => selectShipping(radio.value));
-
-						label.append(
-							radio,
-							el("span", option.name ?? ""),
-							el("span", formatEur(option.amount ?? 0), "shipping__price"),
-						);
-						return label;
-					}),
+			const shippingChoice = (option: ShippingOption, index: number, { length }: ShippingOption[]) => {
+				const radio = el("input");
+				radio.type = "radio";
+				radio.name = "shipping_option";
+				radio.value = option.id;
+				radio.checked = index === 0;
+				radio.addEventListener("change", () =>
+					withCartWrite(() => bindShipping(option.id)).catch(showShippingProblem),
 				);
 
-				// Checking the first radio is only a visual default. Until the option
-				// is actually set on the cart, `shipping_total` is 0 and the summary
-				// understates what the order will cost, so bind it now rather than at
-				// submit time.
-				const preselected = options[0];
-				if (preselected) await selectShipping(preselected.id);
+				const price = el("span", formatEur(option.amount ?? 0), "shipping__price");
+				// The only rate is free from 100 € on, which the option does not know.
+				if (length === 1) price.dataset.cart = "shipping";
+
+				const label = el("label", undefined, "shipping__option");
+				label.append(radio, el("span", option.name ?? ""), price);
+				return label;
 			};
 
 			/**
@@ -367,50 +308,50 @@ const onlyCountry = countries.length === 1 ? countries[0].label : null;
 			 * on page load showed every zone's option at once and left the German
 			 * 10 EUR rate pre-selected for, say, a French address — which Medusa
 			 * then rejected at submit with "Shipping Options are invalid for cart".
+			 *
+			 * Checking the first option is only a visual default until it is set on the
+			 * cart, so that happens here too rather than at submit time.
 			 */
-			const countrySelect = form.querySelector<HTMLSelectElement>(
-				'select[name="country_code"]',
-			);
+			const setUpShipping = () =>
+				withCartWrite(async () => {
+					boundShippingOptionId = null;
+					shippingBox.replaceChildren(el("p", "Versandarten werden geladen …", "muted"));
 
-			const syncDeliveryCountry = async () => {
-				const country = countrySelect?.value;
-				if (!country) return;
-				try {
-					const cart = await setDeliveryCountry(country);
-					paint(cart);
-					await loadShipping(cart.id);
-				} catch (error) {
-					console.error(error);
-					showError("Die Versandarten für dieses Land konnten nicht geladen werden.");
-				}
-			};
-
-			countrySelect?.addEventListener("change", syncDeliveryCountry);
-
-			form
-				.querySelector<HTMLButtonElement>("[data-apply-promo]")
-				?.addEventListener("click", async () => {
-					const input = form.querySelector<HTMLInputElement>('input[name="promo_code"]');
-					const code = input?.value.trim();
-					if (!code || !promoMsg) return;
-
-					promoMsg.textContent = "Wird geprüft …";
-					try {
-						const cart = await applyPromoCode(code);
-						const applied = (cart.promotions ?? []).some(
-							(promotion) => promotion.code?.toLowerCase() === code.toLowerCase(),
+					const cart = await setDeliveryCountry(country.value);
+					const options = await listShippingOptions(cart.id);
+					if (options.length === 0) {
+						shippingBox.replaceChildren(
+							el("p", "Für diese Adresse ist derzeit keine Versandart verfügbar.", "muted"),
 						);
-						promoMsg.textContent = applied
-							? `Code „${code}" wurde angewendet.`
-							: `Code „${code}" ist ungültig oder nicht anwendbar.`;
-						paint(cart);
-					} catch {
-						promoMsg.textContent = `Code „${code}" ist ungültig oder nicht anwendbar.`;
+						return;
 					}
-				});
+					shippingBox.replaceChildren(...options.map(shippingChoice));
+					await bindShipping(options[0].id);
+				}).catch(showShippingProblem);
+
+			country.addEventListener("change", setUpShipping);
+
+			promoForm.addEventListener("submit", async (event) => {
+				event.preventDefault();
+				const code = String(new FormData(promoForm).get("promo_code")).trim();
+				if (!code) return;
+
+				promoMsg.textContent = "Wird geprüft …";
+				const applied = await withCartWrite(() => applyPromoCode(code)).then(
+					(cart) =>
+						(cart.promotions ?? []).some(
+							(promotion) => promotion.code?.toLowerCase() === code.toLowerCase(),
+						),
+					() => false,
+				);
+				promoMsg.textContent = applied
+					? `Code „${code}“ wurde angewendet.`
+					: `Code „${code}“ ist ungültig oder nicht anwendbar.`;
+			});
 
 			form.addEventListener("submit", async (event) => {
 				event.preventDefault();
+				if (submit.disabled) return;
 				showError("");
 
 				// To `required`, a field that holds only spaces is filled in.
@@ -422,56 +363,22 @@ const onlyCountry = countries.length === 1 ? countries[0].label : null;
 
 				const data = new FormData(form);
 				const value = (name: string) => String(data.get(name) ?? "").trim();
+				const approvedTotal = latestCart()?.total;
 
-				// Checked separately so the message names the box that is missing.
-				// `required` already blocks submission via reportValidity(); this is
-				// the belt-and-braces path for a form submitted programmatically.
-				if (!data.get("business")) {
-					showError(
-						"Bitte bestätigen Sie, dass Sie geschäftlich bzw. institutionell bestellen.",
-					);
-					return;
-				}
-
-				if (!data.get("terms")) {
-					showError("Bitte bestätigen Sie AGB und Datenschutz.");
-					return;
-				}
-
-				const shippingOption = value("shipping_option");
-				if (!shippingOption) {
-					showError("Bitte wählen Sie eine Versandart.");
-					return;
-				}
-
-				// The total shown next to this button is only correct while the
-				// server-side cart carries the chosen option. Binding it here
-				// instead — the last step before completion — is what let a
-				// customer approve one total and receive an order with a higher
-				// one. Repaint and require a second, informed confirmation.
-				if (shippingOption !== boundShippingOptionId) {
-					await selectShipping(shippingOption);
-					if (shippingOption !== boundShippingOptionId) return;
-					showError(
-						"Der Versandpreis wurde aktualisiert. Bitte prüfen Sie die Summe und bestätigen Sie erneut.",
-					);
-					return;
-				}
-
-				if (submitting) return;
-				submitting = true;
-				syncSubmitState();
-				const original = submit!.textContent;
-				submit!.textContent = "Bestellung wird angelegt …";
+				const original = submit.textContent;
+				submit.textContent = "Bestellung wird angelegt …";
+				submit.disabled = true;
+				form.inert = true;
 
 				try {
-					await setCustomerDetails(
+					const cart = await setCustomerDetails(
 						value("email"),
 						{
 							first_name: value("first_name"),
 							last_name: value("last_name"),
 							company: value("company"),
 							address_1: value("address_1"),
+							address_2: value("address_2"),
 							postal_code: value("postal_code"),
 							city: value("city"),
 							country_code: value("country_code"),
@@ -479,14 +386,19 @@ const onlyCountry = countries.length === 1 ? countries[0].label : null;
 						},
 						{
 							vat_id: value("vat_id"),
-							// Confirmed above, or the order would have been refused.
+							order_note: value("order_note"),
+							// Confirmed above, or the form would not be valid.
 							business_confirmed_at: new Date().toISOString(),
 						},
 					);
 
-					// Shipping is already bound to the cart and reflected in the total
-					// the customer just approved; re-setting it here would reopen the
-					// window where the charged and displayed totals diverge.
+					// Shipping is already bound to the cart and part of the total the
+					// customer just approved. Only another tab can have changed it since.
+					if (cart.total !== approvedTotal) {
+						throw new Error(
+							"Ihr Warenkorb hat sich geändert. Bitte prüfen Sie die Summe und bestellen Sie dann erneut.",
+						);
+					}
 					const order = await completeOrder();
 
 					// Hand the order to the confirmation page so it renders instantly
@@ -504,9 +416,10 @@ const onlyCountry = countries.length === 1 ? countries[0].label : null;
 					const shortages = await getCart()
 						.then(shortagesInCart)
 						.catch(() => null);
-					submitting = false;
-					submit!.textContent = original;
+					submit.textContent = original;
+					form.inert = false;
 					syncSubmitState();
+					submit.focus();
 					showError(
 						shortages ??
 							(error instanceof Error && error.message
@@ -516,49 +429,60 @@ const onlyCountry = countries.length === 1 ? countries[0].label : null;
 				}
 			});
 
-			getCart()
-				.then(async (cart) => {
-					loading?.setAttribute("hidden", "");
-					if (!cart || (cart.items ?? []).length === 0) {
-						empty?.removeAttribute("hidden");
-						return;
-					}
-					form.removeAttribute("hidden");
-					paint(cart);
-					// Goes through the country sync rather than straight to
-					// loadShipping, so the options shown match the country the
-					// select actually starts on.
-					await syncDeliveryCountry();
-				})
-				.catch((error) => {
-					console.error(error);
-					if (loading) {
-						loading.textContent =
-							"Die Kasse konnte nicht geladen werden. Bitte Seite neu laden.";
-					}
-				});
+			load().then((cart) => {
+				if (!cart?.items?.length) return;
+				setUpShipping();
+				// Better said now than after the whole form is filled in.
+				shortagesInCart(cart)
+					.then((shortages) => shortages && showError(shortages))
+					.catch(console.error);
+			});
 		}
 	</script>
 
 	<style>
+		/* Keeps the field that has the focus clear of the header. */
+		:global(html) {
+			scroll-padding-block: 5.5rem 1rem;
+		}
+		h1 {
+			margin-bottom: 1.5rem;
+		}
 		.checkout {
+			--card-x: 1.4rem;
 			display: grid;
-			grid-template-columns: 1fr minmax(0, 340px);
-			gap: 2rem;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+			gap: 1.5rem;
 			align-items: start;
+		}
+		.checkout[inert] {
+			opacity: 0.6;
 		}
 		.checkout__main {
 			display: grid;
+			grid-template-columns: minmax(0, 1fr);
 			gap: 1.25rem;
 		}
+		/* As tall as the form, so that the total and the button stay in view beside it. */
+		.checkout__side {
+			align-self: stretch;
+			display: flex;
+			flex-direction: column;
+			gap: 1.25rem;
+		}
+		.pay {
+			position: sticky;
+			top: 5rem;
+		}
+
 		.card {
 			border: 1px solid var(--c-border);
 			border-radius: var(--radius);
-			padding: 1.25rem 1.4rem;
+			padding: 1.25rem var(--card-x);
 			background: var(--c-white);
 		}
 		.card h2 {
-			font-size: 1rem;
+			font-size: 1.1rem;
 			margin: 0 0 1rem;
 		}
 		label {
@@ -568,8 +492,13 @@ const onlyCountry = countries.length === 1 ? countries[0].label : null;
 			color: var(--c-muted);
 			margin-bottom: 0.85rem;
 		}
+		.card > label:last-child {
+			margin-bottom: 0;
+		}
+		/* 1rem, because iOS zooms into a field with smaller text. */
 		input:not([type="checkbox"]):not([type="radio"]),
-		select {
+		select,
+		textarea {
 			display: block;
 			width: 100%;
 			margin-top: 0.3rem;
@@ -577,17 +506,22 @@ const onlyCountry = countries.length === 1 ? countries[0].label : null;
 			border: 1px solid var(--c-border);
 			border-radius: var(--radius-sm);
 			font-family: inherit;
-			font-size: 0.95rem;
+			font-size: 1rem;
 			color: var(--c-ink);
 			background: var(--c-white);
+		}
+		textarea {
+			resize: vertical;
 		}
 		/* Safari on a Mac ignores the padding and the min-height of a select, which
 		   left the country field about half as high as the fields around it. */
 		select {
-			height: 2.5rem;
+			height: 2.75rem;
 		}
 		input:focus-visible,
-		select:focus-visible {
+		select:focus-visible,
+		textarea:focus-visible,
+		summary:focus-visible {
 			outline: 2px solid var(--c-green);
 			outline-offset: 1px;
 		}
@@ -599,28 +533,34 @@ const onlyCountry = countries.length === 1 ? countries[0].label : null;
 		.promo {
 			display: flex;
 			gap: 0.6rem;
-			align-items: flex-start;
 		}
 		.promo input {
 			margin-top: 0;
 		}
 		.promo__msg {
-			margin: 0.6rem 0 0;
-			font-size: 0.82rem;
+			margin: 0;
+			font-size: 0.85rem;
 			color: var(--c-green-dark);
-			min-height: 1.2em;
+		}
+		.promo__msg:not(:empty) {
+			margin-top: 0.6rem;
 		}
 		.shipping {
 			display: grid;
-			gap: 0.5rem;
+			grid-template-columns: minmax(0, 1fr);
+			justify-items: start;
+			gap: 0.75rem;
 		}
-		/* Built by the script, like the lines of the summary below. */
+		/* Built by the script, and Astro's scoped styles only reach elements that are
+		   in the template. */
 		.shipping :global(.shipping__option) {
 			display: flex;
+			flex-wrap: wrap;
 			align-items: center;
-			gap: 0.6rem;
+			gap: 0 0.6rem;
+			width: 100%;
 			margin: 0;
-			padding: 0.7rem 0.9rem;
+			padding: 0.8rem 0.9rem;
 			border: 1px solid var(--c-border);
 			border-radius: var(--radius-sm);
 			cursor: pointer;
@@ -635,16 +575,36 @@ const onlyCountry = countries.length === 1 ? countries[0].label : null;
 			margin-left: auto;
 			font-weight: 700;
 		}
+		.shipping :global(.muted) {
+			margin: 0;
+			font-size: 0.88rem;
+			color: var(--c-muted);
+		}
+		.steps {
+			margin: 0;
+			padding-left: 1.2rem;
+			font-size: 0.92rem;
+		}
+		.steps li + li {
+			margin-top: 0.4rem;
+		}
+		.steps ::marker {
+			color: var(--c-green-dark);
+			font-weight: 700;
+		}
 		.confirm {
 			display: flex;
-			gap: 0.6rem;
+			gap: 0.7rem;
 			align-items: flex-start;
 			font-weight: 500;
 			color: var(--c-ink);
-			font-size: 0.88rem;
+			font-size: 0.9rem;
 		}
 		.confirm input {
-			margin-top: 0.2rem;
+			flex: none;
+			width: 1.15rem;
+			height: 1.15rem;
+			margin: 0.1rem 0 0;
 			accent-color: var(--c-green);
 		}
 		.hint {
@@ -652,52 +612,16 @@ const onlyCountry = countries.length === 1 ? countries[0].label : null;
 			font-size: 0.8rem;
 			color: var(--c-muted);
 		}
-		.muted,
-		.shipping :global(.muted) {
-			font-size: 0.8rem;
-			color: var(--c-muted);
-			margin: 0.5rem 0 0;
+		.hint:last-child {
+			margin-bottom: 0;
 		}
-		.checkout__summary {
-			position: sticky;
-			top: 5rem;
-			background: var(--c-cream-soft);
+
+		.fold {
+			display: none;
 		}
-		.sum__lines {
-			list-style: none;
-			margin: 0 0 1rem;
-			padding: 0 0 1rem;
-			border-bottom: 1px solid var(--c-border);
-			font-size: 0.85rem;
-		}
-		/* The script builds these rows, and Astro's scoped styles only reach
-		   elements that are in the template. */
-		.sum__lines :global(li) {
-			display: flex;
-			justify-content: space-between;
-			gap: 1rem;
-			padding: 0.25rem 0;
-		}
-		.sum__lines :global(em) {
-			color: var(--c-muted);
-			font-style: normal;
-		}
-		.sum__row {
-			display: flex;
-			justify-content: space-between;
-			font-size: 0.9rem;
-			padding: 0.3rem 0;
-		}
-		.sum__row--total {
-			border-top: 1px solid var(--c-border);
-			margin-top: 0.5rem;
-			padding-top: 0.7rem;
-			font-size: 1.05rem;
-			font-weight: 800;
-			color: var(--c-navy);
-		}
-		.checkout__error {
-			margin: 0.9rem 0 0;
+
+		.pay__error {
+			margin: 0 0 0.9rem;
 			padding: 0.6rem 0.75rem;
 			border-radius: var(--radius-sm);
 			background: var(--c-crit-bg);
@@ -705,26 +629,129 @@ const onlyCountry = countries.length === 1 ? countries[0].label : null;
 			font-size: 0.85rem;
 			font-weight: 600;
 		}
-		.checkout__submit {
+		.pay__total {
+			display: flex;
+			justify-content: space-between;
+			align-items: baseline;
+			gap: 1rem;
+			margin: 0 0 1rem;
+			color: var(--c-muted);
+			font-size: 0.88rem;
+			font-weight: 600;
+		}
+		.pay__total strong {
+			color: var(--c-navy);
+			font-size: 1.4rem;
+			font-weight: 800;
+			white-space: nowrap;
+		}
+		.pay__submit {
 			width: 100%;
 			justify-content: center;
-			margin-top: 1rem;
+			padding-block: 0.95rem;
 		}
-		.checkout__back {
-			display: block;
-			text-align: center;
-			margin-top: 0.75rem;
-			font-size: 0.85rem;
-			color: var(--c-muted);
-			text-decoration: none;
+		.pay__submit:disabled {
+			opacity: 0.55;
+			cursor: default;
 		}
 
 		@media (max-width: 900px) {
-			.checkout {
-				grid-template-columns: 1fr;
+			/* And of the bar at the bottom. */
+			:global(html) {
+				scroll-padding-bottom: 7rem;
 			}
-			.checkout__summary {
-				position: static;
+			.checkout {
+				display: flex;
+				flex-direction: column;
+				align-items: stretch;
+				gap: 1.25rem;
+			}
+			.checkout__side {
+				display: contents;
+			}
+
+			.fold {
+				display: block;
+				padding: 0;
+			}
+			.fold summary {
+				display: flex;
+				align-items: center;
+				gap: 0.75rem;
+				padding: 1rem var(--card-x);
+				font-weight: 700;
+				cursor: pointer;
+				list-style: none;
+			}
+			.fold summary::-webkit-details-marker {
+				display: none;
+			}
+			.fold summary::after {
+				content: "";
+				width: 0.55rem;
+				height: 0.55rem;
+				border: solid var(--c-muted);
+				border-width: 0 2px 2px 0;
+				rotate: 45deg;
+				translate: 0 -25%;
+			}
+			.fold[open] summary::after {
+				rotate: 225deg;
+				translate: 0 25%;
+			}
+			.fold summary strong {
+				margin-left: auto;
+			}
+			.fold__count {
+				color: var(--c-muted);
+				font-weight: 600;
+			}
+			.fold > :global([data-cart-contents]) {
+				padding: 0 var(--card-x) 1.25rem;
+			}
+
+			.pay {
+				top: auto;
+				bottom: 0;
+				z-index: 5;
+				display: grid;
+				grid-template-columns: 1fr auto;
+				align-items: center;
+				gap: 0.6rem 1rem;
+				margin-inline: -1.5rem;
+				padding: 0.6rem 1.5rem max(0.6rem, env(safe-area-inset-bottom));
+				border-width: 1px 0 0;
+				border-radius: 0;
+				box-shadow: 0 -10px 24px -18px var(--c-scrim);
+			}
+			.pay__error {
+				grid-column: 1 / -1;
+				margin: 0;
+			}
+			.pay__total {
+				display: block;
+				margin: 0;
+				font-size: 0.75rem;
+				line-height: 1.3;
+			}
+			.pay__total strong {
+				display: block;
+				font-size: 1.15rem;
+			}
+			.pay__submit {
+				width: auto;
+				min-height: 3rem;
+				padding: 0.4rem 1.1rem;
+				line-height: 1.3;
+			}
+		}
+
+		@media (max-width: 480px) {
+			.checkout {
+				--card-x: 1rem;
+			}
+			.grid2 {
+				grid-template-columns: 1fr;
 			}
 		}
 	</style>

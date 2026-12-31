@@ -22,6 +22,9 @@ export const CART_ID_KEY = "peptide_cart_id";
 /** Dispatched on `window` after every cart mutation, with the cart as detail. */
 export const CART_UPDATED_EVENT = "cart:updated";
 
+/** Asks `CartDrawer.astro` to open. */
+export const CART_OPEN_EVENT = "cart:open";
+
 export type Cart = HttpTypes.StoreCart;
 
 export function readCartId(): string | null {
@@ -48,7 +51,15 @@ export function clearCartId(): void {
 	}
 }
 
+let latest: Cart | null | undefined;
+
+/** The cart as last announced, `undefined` until the first time. */
+export function latestCart(): Cart | null | undefined {
+	return latest;
+}
+
 export function announce(cart: Cart | null): void {
+	latest = cart;
 	window.dispatchEvent(new CustomEvent(CART_UPDATED_EVENT, { detail: cart }));
 }
 

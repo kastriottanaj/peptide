@@ -223,6 +223,17 @@ describe("the owner's alert", () => {
     expect(JSON.stringify(sent())).not.toContain(CUSTOMER)
   })
 
+  it("says that the customer left a note, but not what it says", async () => {
+    await alert("order.placed")
+    order.metadata.order_note = "Hintereingang benutzen"
+    await alert("order.placed")
+
+    const [without, withNote] = sent().map(({ text }) => text)
+    expect(without).not.toMatch(/note/)
+    expect(withNote).toMatch(/left a note.*order_note/)
+    expect(withNote).not.toContain("Hintereingang")
+  })
+
   it("is off without an address, whether or not customers get emails", async () => {
     delete process.env.ORDER_ALERT_EMAIL
     await alert("order.placed")

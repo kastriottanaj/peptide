@@ -130,8 +130,16 @@ describe("GET /store/orders/:id/bank-details", () => {
     const res = await get("order_1");
 
     expect(res.statusCode).toBe(200);
-    expect(res.body).toEqual({ bank: BANK });
+    expect(res.body).toEqual({ bank: BANK, transfer_reported_at: null });
     expect(res.headers["cache-control"]).toBe("no-store");
+  });
+
+  it("says when the transfer was reported, and nothing else from the metadata", async () => {
+    const transfer_reported_at = "2026-12-31T16:00:00.000Z";
+    order = { ...order, metadata: { transfer_reported_at, order_note: "internal" } };
+    const res = await get("order_1");
+
+    expect(res.body).toEqual({ bank: BANK, transfer_reported_at });
   });
 
   it("sends nothing about the account without a matching order", async () => {
@@ -145,7 +153,7 @@ describe("GET /store/orders/:id/bank-details", () => {
     process.env.PUBLIC_BANK_IBAN = "PLATZHALTER";
     const res = await get("order_1");
 
-    expect(res.body).toEqual({ bank: null });
+    expect(res.body).toMatchObject({ bank: null });
     expect(logger.error).toHaveBeenCalledWith(
       expect.stringContaining("PUBLIC_BANK_IBAN"),
     );

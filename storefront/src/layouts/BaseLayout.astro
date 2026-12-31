@@ -1,9 +1,11 @@
 ---
 import Seo from "../components/Seo.astro";
 import WebMCPTools from "../components/WebMCPTools.astro";
+import CartDrawer from "../components/CartDrawer.astro";
 import ConsentBanner from "../components/ConsentBanner.astro";
 import { ANALYTICS_ENABLED } from "../lib/analytics";
 import { BUILD_YEAR } from "../lib/build-time";
+import { ORDERS_ENABLED } from "../lib/shop";
 
 export interface Props {
 	title: string;
@@ -16,6 +18,8 @@ export interface Props {
 	image?: { url: string; alt: string; width?: number; height?: number };
 	noindex?: boolean;
 	noindexFollow?: boolean;
+	/** Set to false on a page that shows the cart itself. */
+	cartDrawer?: boolean;
 	/** Extra JSON-LD nodes merged into the page @graph. */
 	jsonLd?: Record<string, unknown>[];
 }
@@ -29,6 +33,7 @@ const {
 	image,
 	noindex = false,
 	noindexFollow = false,
+	cartDrawer = true,
 	jsonLd = [],
 } = Astro.props;
 ---
@@ -112,7 +117,13 @@ const {
 						<li><a href="/stack-builder/">Stack-Builder</a></li>
 						<li><a href="/contact/">Support</a></li>
 					</ul>
-					<a href="/warenkorb/" class="nav__cart" aria-label="Warenkorb">
+					<a
+						href="/warenkorb/"
+						class="nav__cart"
+						aria-label="Warenkorb"
+						data-cart-link
+						data-cart-intent
+					>
 						<svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
 							<path d="M6 6h15l-1.5 9h-12L6 6Z" stroke="currentColor" stroke-width="2" stroke-linejoin="round"></path>
 							<path d="M6 6 5 3H2" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
@@ -147,7 +158,7 @@ const {
 					<h3>Shop</h3>
 					<a href="/produkte/">Alle Peptide</a>
 					<a href="/kategorie/stoffwechsel-forschung/">Stoffwechsel-Forschung</a>
-					<a href="/kategorie/regenerationsforschung/">Regenerationsforschung</a>
+					<a href="/kategorie/regenerationsforschung/">Regenerations&shy;forschung</a>
 					<a href="/kategorie/neuropeptid-forschung/">Neuropeptid-Forschung</a>
 				</div>
 				<div class="footer__col">
@@ -220,7 +231,7 @@ const {
 			// and evaluated by every visitor on every page. Everything the badge needs
 			// to *render* is here; the SDK is only needed to *read* a cart from the
 			// server, so it is fetched on demand below.
-			import { cartItemCount, readCartId, CART_UPDATED_EVENT } from "../lib/cart-state";
+			import { announce, cartItemCount, readCartId, CART_UPDATED_EVENT } from "../lib/cart-state";
 
 			const badge = document.querySelector<HTMLElement>("[data-cart-count]");
 
@@ -235,17 +246,23 @@ const {
 				paint((event as CustomEvent).detail);
 			});
 
-			// No stored cart id means `refresh()` would resolve to null without ever
-			// reaching the network, and the badge would be painted to the hidden state
-			// it already ships in — so the load is pure cost. Visitors who do have a
-			// cart get the same badge, one dynamic import later.
-			if (readCartId()) {
+			// No stored cart id means there is nothing to read, so the load would be
+			// pure cost. Visitors who do have a cart get the same badge, one dynamic
+			// import later.
+			const readCart = () => {
+				if (!readCartId()) return announce(null);
 				import("../lib/cart")
 					.then(({ refresh }) => refresh())
 					.catch(() => {
-						/* Cart gone, or Medusa unreachable — leave the badge hidden. */
+						/* Cart gone, or Medusa unreachable — leave the badge as it is. */
 					});
-			}
+			};
+			readCart();
+
+			// Back from the checkout, a page still shows the cart from before it.
+			window.addEventListener("pageshow", (event) => {
+				if (event.persisted) readCart();
+			});
 		</script>
 
 		<script>
@@ -272,6 +289,7 @@ const {
 				?.addEventListener("click", () => requestConsentDialog());
 		</script>
 
+		{ORDERS_ENABLED && cartDrawer && <CartDrawer />}
 		<WebMCPTools />
 		<ConsentBanner />
 
@@ -730,6 +748,7 @@ const {
 				font-size: 0.875rem;
 				color: var(--c-on-navy-500);
 				padding: 0.25rem 0;
+				hyphens: none;
 			}
 			.footer__col button {
 				background: none;
@@ -769,17 +788,18 @@ const {
 			}
 
 			@media (max-width: 720px) {
+				/* Without `minmax` a column cannot shrink below its longest word, so
+				   "Regenerationsforschung" widened the footer past the viewport and
+				   scrolled every page sideways on a phone. */
 				.footer__inner {
-					grid-template-columns: 1fr 1fr;
+					grid-template-columns: repeat(2, minmax(0, 1fr));
 				}
-				/* Without these a grid item cannot shrink below its longest word,
-				   so "Regenerationsforschung" widened the footer past the viewport
-				   and scrolled every page sideways on a phone. */
-				.footer__col {
-					min-width: 0;
+				.footer__brand {
+					grid-column: 1 / -1;
 				}
 				.footer__col a,
 				.footer__col button {
+					hyphens: manual;
 					overflow-wrap: break-word;
 				}
 			}

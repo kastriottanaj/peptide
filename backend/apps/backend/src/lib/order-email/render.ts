@@ -233,7 +233,13 @@ export type OrderAlertInput = {
   adminUrl: string
 }
 
-export function renderOrderAlert(input: OrderAlertInput): RenderedEmail {
+/**
+ * Says that the customer left a note, because the admin shows it only after a click.
+ * Never what it says: that is customer data.
+ */
+export function renderOrderAlert(
+  input: OrderAlertInput & { hasNote: boolean },
+): RenderedEmail {
   const total = formatMoney(input.total, input.currencyCode)
 
   return {
@@ -244,6 +250,9 @@ export function renderOrderAlert(input: OrderAlertInput): RenderedEmail {
       line("Total", total),
       line("Payment reference", input.reference),
       "",
+      ...(input.hasNote
+        ? ["The customer left a note: in the admin under Metadata, as order_note.", ""]
+        : []),
       input.adminUrl,
     ].join("\n"),
   }
