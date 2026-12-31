@@ -23,11 +23,7 @@ API — see [analytics-ga4-api.md](analytics-ga4-api.md).
 | Search Console HTML file / meta tag | ❌ Googlebot got 401 | ✅ possible, but unnecessary — DNS verification already holds |
 | Sitemap submission | ❌ fetch failed with 401 | ✅ **do this now** — see step 3 below |
 | Indexing | ❌ blocked by `noindex` even if fetched | ✅ site-wide; the four legal pages stay `noindex` via their `draft` prop |
-| GA4 collection | ⚠️ only your own through-the-gate sessions | ✅ real traffic, once `PUBLIC_GA_MEASUREMENT_ID` is set on the server |
-
-Note GA4 is still not collecting: `PUBLIC_GA_MEASUREMENT_ID` is unset in
-`/srv/peptides/.env`, so no script loads and no consent dialog appears. That is
-consistent, not broken — but it now means real traffic is going unmeasured.
+| GA4 collection | ⚠️ only your own through-the-gate sessions | ✅ real traffic — `PUBLIC_GA_MEASUREMENT_ID` is set on the server |
 
 ## Google Search Console
 
@@ -143,7 +139,32 @@ re-asks everyone, which is the point: their old answer was to a different
 question. A new category also needs its own section in `datenschutz.astro`, and
 `AGENTS.md` allows only categories that match tracking actually on the site.
 
-### 4. Verify it works
+### 4. What is sent about a visit
+
+Addresses in this shop can carry an order id, which must not reach a third party.
+So [`src/lib/traffic-source.ts`](../storefront/src/lib/traffic-source.ts) cuts down
+both addresses GA4 would otherwise read by itself:
+
+| GA4 field | Sent | Dropped |
+| --- | --- | --- |
+| `page_location` | the page address plus `utm_source`, `utm_medium`, `utm_campaign`, `utm_term`, `utm_content`, `utm_id` | every other parameter, click ids such as `gclid` included, and the fragment |
+| `page_referrer` | the host of another website, `https://www.google.com/` | its path and parameters; our own pages completely |
+
+Cart, checkout and order pages load no Google script at all.
+
+GA4 works out the channel and source/medium of a visit from these two fields.
+Until 2026-12-31 the referrer and the labels were dropped as well, so **every visit
+before that date is reported as "(direct) / (none)"**, and that cannot be repaired
+afterwards. To recognise a link you place somewhere yourself, add labels to it:
+`https://peptideeinkaufen.de/?utm_source=<where>&utm_medium=<kind>`. Never put a
+name, an email address or an order number into a label.
+
+GA4's enhanced measurement adds events of its own. "Site search" sends the words
+from `?q=` as `search_term`, although `page_location` does not contain them.
+
+`/datenschutz/` section 12 describes all of this. Change the two together.
+
+### 5. Verify it works
 
 With `astro dev` and a measurement ID set, in a fresh private window:
 
@@ -174,6 +195,12 @@ Re-submit after un-gating.
 storefront rebuilt since? Was statistics consent granted in this browser? Is an
 ad blocker suppressing `googletagmanager.com`? And is there any traffic at all —
 behind the gate there is not.
+
+**Google says "No data received" or finds no tag.** Google only looks at recent
+visits, and only visitors who agreed are measured, so a few quiet days are enough.
+Google's tag check does not answer the consent dialog, so it may find no tag either.
+Do not paste Google's snippet into the page because of this: it would load before
+consent, and a second time after it. Check with a visit of your own in Realtime.
 
 **Consent dialog does not appear.** It only renders when
 `PUBLIC_GA_MEASUREMENT_ID` is set, and only opens when no decision is stored.
