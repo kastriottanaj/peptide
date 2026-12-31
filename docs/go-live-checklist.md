@@ -26,9 +26,9 @@ Update it as items land.
 **Open before ordering resumes**, in the order that matters if only one gets
 fixed:
 
-1. **§5 — the product data is not confirmed.** The prices are still the seeded
-   placeholders. No product states a purity since 2026-12-30; each one needs a
-   value confirmed for the lot on sale before it can be stated again.
+1. **§5 — the product data is not complete.** The stock is not counted yet. No
+   product states a purity since 2026-12-30; each one needs a value confirmed for
+   the lot on sale before it can be stated again.
 2. ~~**§6 — no order confirmation email**~~ — built 2026-08-15, and since
    2026-12-30 the customer is also told when the money arrives and when a parcel
    leaves. A test order against production is still owed.
@@ -226,11 +226,12 @@ lawyer, and this product category (research chemicals) carries specific risk.
 
 No product states a purity since 2026-12-30, by owner decision: the product page
 says "nicht angegeben" until a value is confirmed for the lot on sale. How a
-confirmed value goes in is in [deploy.md](deploy.md#certificates-and-purity). The
-prices are still the seeded placeholders.
+confirmed value goes in is in [deploy.md](deploy.md#certificates-and-purity).
 
 - [ ] Confirmed analytical data per product
-- [ ] Prices confirmed by the owner
+- [x] ~~Prices confirmed by the owner~~ — 2026-12-31
+- [ ] Stock counted and entered for every size, see [Stock](deploy.md#stock). Until
+      then the shop would sell without limit.
 - [ ] COA documents available for every pack size
 - [x] ~~`demo` flags removed~~ — 2026-08-15, and the demo sentence in the product
       texts on 2026-12-30.

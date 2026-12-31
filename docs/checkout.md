@@ -153,6 +153,7 @@ pieces are plain `<script>` islands.
 |---|---|
 | `src/lib/cart.ts` | Cart + checkout calls; dispatches `cart:updated` |
 | `src/lib/pricing.ts` | Discount tiers and shipping thresholds, **display only** |
+| `src/lib/variant-availability.ts` | How many of a size can be ordered, and what a customer reads who wants more |
 | `src/lib/bank.ts` | Shows the bank details sent with an order; payment-reference fallback; reports a transfer |
 | `src/lib/order-status.ts` | Payment and shipping status in German; tracking links |
 | `src/components/PaymentDetails.astro` | Payment details with copy buttons, for both order pages |
@@ -179,6 +180,7 @@ pieces are plain `<script>` islands.
 | `src/lib/order-email/` | The texts, the settings and the sending of all of them |
 | `src/scripts/seed-commerce-rules.ts` | Creates the quantity-discount promotions |
 | `src/scripts/seed-shipping.ts` | Shipping zones, rates and the free-shipping promotion |
+| `src/scripts/set-stock.ts` | Enters the first stock count |
 
 Order completion runs: save address → attach shipping method → open a payment
 session on `pp_system_default` (the manual provider that represents bank
@@ -236,6 +238,12 @@ The threshold rule uses `item_total` (merchandise after discount). Not
 `subtotal` — on a cart that includes shipping, so a €99.80 order would clear a
 €100 threshold on the strength of its own €10 shipping fee and then zero it out.
 
+**Stock** — once a size is counted, Medusa sells only what is there. An order takes
+its goods when it is placed, before the money arrives, and keeps them until it is
+cancelled. So cancel an order that is never paid. A customer who asks for more than
+there is reads how many are left, on the product page, in the cart and at the
+checkout. How the amounts are entered is in [deploy.md](deploy.md#stock).
+
 ## Known gaps before go-live
 
 1. **The account is an interim personal one** — see above. Not a blocker for
@@ -248,8 +256,8 @@ The threshold rule uses `item_total` (merchandise after discount). Not
    and `/widerruf` exist and are linked from the mandatory consent checkbox, but
    render company details as visible placeholders and stay `noindex` until
    finalised. See [go-live-checklist.md](go-live-checklist.md).
-4. **Prices are placeholder.** They are still the seeded values and need the
-   owner's confirmation. No product states a purity until one is confirmed.
+4. **The stock is not counted yet**, so the shop would sell without limit. No
+   product states a purity until one is confirmed.
 5. **`pricing.ts` can drift from Medusa.** The tiers and thresholds exist in both
    the storefront (for display) and the backend (for what is charged). Change one,
    change the other.
