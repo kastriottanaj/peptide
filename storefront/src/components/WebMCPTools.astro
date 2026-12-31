@@ -177,7 +177,13 @@
 						"Zur Kasse: /kasse",
 					].join("\n");
 				} catch (error) {
-					return `Konnte nicht in den Warenkorb legen: ${(error as Error).message}. Prüfen Sie die variant_id mit get_product_details.`;
+					const shortage = await import("../lib/cart")
+						.then((cart) => cart.shortageWhenAdding(variantId, quantity))
+						.catch(() => null);
+					return (
+						shortage ??
+						`Konnte nicht in den Warenkorb legen: ${(error as Error).message}. Prüfen Sie die variant_id mit get_product_details.`
+					);
 				}
 			},
 		});

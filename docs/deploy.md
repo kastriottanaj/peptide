@@ -645,6 +645,41 @@ systemd-run --pipe --wait --collect --uid=medusa \
 If the list is right, run it again without `REAL_ANALYTICS_DRY_RUN` and deploy once
 more: the shop shows the change after that.
 
+### Stock
+
+`set-stock` switches counting on for every size on sale and enters the amounts. From
+then on Medusa refuses to sell more than there is. It reads a JSON file that names
+every size, `0` included:
+
+```json
+{ "BPC-157 5 mg": 0, "BPC-157 10 mg": 0 }
+```
+
+Count everything on the shelf, goods for open orders included. The list stays out of
+git: copy it to the server, let only `medusa` read it, and delete it afterwards.
+
+```bash
+install -o medusa -m 600 stock.json /var/lib/medusa/stock.json
+systemd-run --pipe --wait --collect --uid=medusa \
+  -p WorkingDirectory=/srv/peptides/current -p EnvironmentFile=/srv/peptides/.env \
+  -E NODE_ENV=production -E HOME=/var/lib/medusa -E SET_STOCK_DRY_RUN=true \
+  /usr/bin/node node_modules/.bin/medusa exec ./src/scripts/set-stock.js /var/lib/medusa/stock.json
+```
+
+If the output is right, run it again without `SET_STOCK_DRY_RUN` and deploy once more.
+The pages mark a sold-out size only from the next build on. Until then a customer
+learns it when adding it to the cart.
+
+After the first count, use the admin. Running the script again overwrites every amount
+with the one in the file.
+
+- **New goods**: Inventory → the size → "European Warehouse" → Edit → "In stock".
+- **A new size** is counted once "Manage inventory" is on for it. Then enter its amount
+  the same way.
+- **An unpaid order keeps its goods** until it is cancelled.
+- **An order from before the first count** has no goods assigned. It can be sent after
+  "Allocate items" in the order.
+
 ### Apply the seven-category catalog expansion
 
 This is an explicit Medusa data operation, not a migration and not an automatic
@@ -722,8 +757,8 @@ priority order:
    They keep a per-page `noindex` from the `draft` prop, so they are not indexed,
    but they *are* publicly reachable — and a German commercial site is required
    to carry a valid Impressum. Fill in the data, then drop the `draft` prop.
-3. **Catalog prices** are still the seeded placeholders. No product states a
-   purity until one is confirmed, see [Certificates and purity](#certificates-and-purity).
+3. **Stock** is not counted yet, see [Stock](#stock). No product states a purity
+   until one is confirmed, see [Certificates and purity](#certificates-and-purity).
 
 To submit the sitemap now that Google can reach the site, see step 6 in
 [analytics.md](analytics.md).

@@ -16,6 +16,7 @@ describe("requirePublicFields", () => {
       "id,title,handle,description,thumbnail,metadata,updated_at,*images,*variants,+variants.inventory_quantity,*variants.options,*variants.calculated_price,*categories",
     ],
     ["the categories", "id,name,handle,description"],
+    ["what is left of one size", "+inventory_quantity"],
     ["a cart", "*items,+items.total,+items.subtotal"],
     ["an order", "+metadata"],
     ["an order whose + was not escaped", " metadata"],

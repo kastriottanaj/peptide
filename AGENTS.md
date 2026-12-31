@@ -109,8 +109,11 @@ consumed by an Astro page), gate both.
   confirmed for the lot on sale; the product page then says "nicht angegeben".
   Enter a confirmed value in `src/scripts/apply-real-analytics.ts`, not only in the
   admin, and do not promise a purity in any other text meanwhile.
-- **Prices are still the seeded placeholders.** The owner has to confirm them before
-  ordering resumes.
+- **The prices are confirmed** (2026-12-31, by the owner). Change one only on the
+  owner's word.
+- **Stock**: the first count goes in with `src/scripts/set-stock.ts`, which overwrites
+  every amount. Later changes belong in the admin. See "Stock" in `docs/deploy.md`,
+  and never commit the amounts.
 
 ## Storefront — Astro
 
@@ -270,10 +273,10 @@ removed on 2026-07-29 and ordering was opened on 2026-08-15, both by explicit
 decision ahead of the blockers in
 [docs/go-live-checklist.md](docs/go-live-checklist.md). Ordering was paused
 again on 2026-12-30 until the business bank account is in place. Most blockers
-are still open: the legal pages still render `[Platzhalter]` company data, and
-the catalog prices are still the seeded ones. Treat the catalog as
-customer-facing claims rather than demo data. Bank details are configured with
-an **interim personal Wise account** rather than the business account.
+are still open, the `[Platzhalter]` company data on the legal pages among them.
+Treat the catalog as customer-facing claims rather than demo data. Bank details
+are configured with an **interim personal Wise account** rather than the business
+account.
 
 Three consequences for any change you make here:
 

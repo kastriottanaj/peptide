@@ -18,6 +18,10 @@ import { ORDERS_ENABLED } from "../lib/shop";
 	<h1>Warenkorb</h1>
 
 	<div data-cart-root>
+		{/* Always in the page: a live region that only appears together with its text
+		    is not announced reliably. */}
+		<p class="cart__status" role="status" data-cart-status />
+
 		<p data-cart-loading>Warenkorb wird geladen …</p>
 
 		<div data-cart-empty hidden>
@@ -68,7 +72,15 @@ import { ORDERS_ENABLED } from "../lib/shop";
 	</div>
 
 	<script>
-		import { getCart, updateLine, removeLine } from "../lib/cart";
+		import {
+			getCart,
+			updateLine,
+			removeLine,
+			stockLeft,
+			shortagesInCart,
+			lineName,
+			type Cart,
+		} from "../lib/cart";
 		import {
 			formatEur,
 			goodsDiscount,
@@ -77,6 +89,9 @@ import { ORDERS_ENABLED } from "../lib/shop";
 			FREE_SHIPPING_THRESHOLD_EUR,
 		} from "../lib/pricing";
 		import { el } from "../lib/dom";
+		import { stockText } from "../lib/variant-availability";
+
+		type Line = NonNullable<Cart["items"]>[number];
 
 		const root = document.querySelector<HTMLElement>("[data-cart-root]");
 		if (root) {
@@ -88,6 +103,43 @@ import { ORDERS_ENABLED } from "../lib/shop";
 			const totalEl = root.querySelector<HTMLElement>("[data-cart-total]");
 			const discountHint = root.querySelector<HTMLElement>("[data-cart-discount-hint]");
 			const shippingHint = root.querySelector<HTMLElement>("[data-cart-shipping-hint]");
+			const statusEl = root.querySelector<HTMLElement>("[data-cart-status]");
+
+			const say = (message: string) => {
+				if (statusEl) statusEl.textContent = message;
+			};
+
+			/**
+			 * Set a line to `wanted`, or to what is left if that is less. Medusa also
+			 * refuses to lower a line that would still ask for too much, so after
+			 * somebody else has bought, "−" alone would not get the customer out.
+			 */
+			const setQuantity = async (item: Line, wanted: number): Promise<string> => {
+				try {
+					render(await updateLine(item.id, wanted));
+					return "";
+				} catch (error) {
+					const left = item.variant_id ? await stockLeft(item.variant_id) : 0;
+					if (left >= wanted) throw error;
+
+					const text = stockText(left, { name: lineName(item) });
+					if (left < 1) return `${text} Bitte entfernen Sie den Artikel.`;
+					if (left === item.quantity) return text;
+					render(await updateLine(item.id, left));
+					return `${text} Die Menge wurde angepasst.`;
+				}
+			};
+
+			/** Run a change and tell the customer what came of it. */
+			const change = async (work: () => Promise<string>) => {
+				say("");
+				try {
+					say(await work());
+				} catch (error) {
+					console.error(error);
+					say("Der Warenkorb konnte nicht geändert werden. Bitte erneut versuchen.");
+				}
+			};
 
 			const render = (cart: Awaited<ReturnType<typeof getCart>>) => {
 				loading?.setAttribute("hidden", "");
@@ -119,9 +171,9 @@ import { ORDERS_ENABLED } from "../lib/shop";
 								const button = el("button", glyph);
 								button.type = "button";
 								button.setAttribute("aria-label", label);
-								button.addEventListener("click", async () => {
-									render(await updateLine(item.id, (item.quantity ?? 1) + step));
-								});
+								button.addEventListener("click", () =>
+									change(() => setQuantity(item, (item.quantity ?? 1) + step)),
+								);
 								return button;
 							};
 
@@ -135,9 +187,12 @@ import { ORDERS_ENABLED } from "../lib/shop";
 							const remove = el("button", "Entfernen", "cart__remove");
 							remove.type = "button";
 							remove.setAttribute("aria-label", "Artikel entfernen");
-							remove.addEventListener("click", async () => {
-								render(await removeLine(item.id));
-							});
+							remove.addEventListener("click", () =>
+								change(async () => {
+									render(await removeLine(item.id));
+									return "";
+								}),
+							);
 
 							li.append(
 								info,
@@ -203,7 +258,13 @@ import { ORDERS_ENABLED } from "../lib/shop";
 			};
 
 			getCart()
-				.then(render)
+				.then((cart) => {
+					render(cart);
+					// Better said here than after the whole checkout form is filled in.
+					shortagesInCart(cart)
+						.then((shortages) => shortages && say(shortages))
+						.catch(console.error);
+				})
 				.catch((error) => {
 					console.error(error);
 					if (loading) {
@@ -215,6 +276,21 @@ import { ORDERS_ENABLED } from "../lib/shop";
 	</script>
 
 	<style>
+		.cart__status {
+			margin: 0;
+		}
+		/* Stays in view on a phone, where the line that was changed can be far down. */
+		.cart__status:not(:empty) {
+			position: sticky;
+			top: 5rem;
+			margin-bottom: 1rem;
+			padding: 0.7rem 0.9rem;
+			border-radius: var(--radius-sm);
+			background: var(--c-warn-bg);
+			color: var(--c-warn-ink);
+			font-size: 0.9rem;
+			font-weight: 600;
+		}
 		.cart {
 			display: grid;
 			grid-template-columns: 1fr minmax(0, 320px);

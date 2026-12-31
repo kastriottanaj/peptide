@@ -49,7 +49,7 @@ test("all seven exact category routes build with breadcrumbs and canonicals", { 
 });
 
 test(
-	"empty categories are factual, linked, noindex-follow, and omit CollectionPage",
+	"empty categories are factual, linked, indexable, and omit CollectionPage",
 	{
 		skip,
 	},
@@ -57,7 +57,7 @@ test(
 		for (const [handle, , empty] of routes) {
 			if (!empty) continue;
 			const html = page(handle);
-			assert.match(html, /<meta name="robots" content="noindex, follow"/);
+			assert.doesNotMatch(html, /<meta name="robots"/);
 			assert.match(html, /In dieser Kategorie sind derzeit keine Produkte gelistet\./);
 			assert.match(html, /href="\/produkte\/"[^>]*>\s*Alle Produkte/);
 			assert.match(html, /Weitere Kategorien/);

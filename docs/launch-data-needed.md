@@ -166,19 +166,19 @@ Never commit them. `.env` is git-ignored and git history is permanent.
 
 ## 3. Catalog — real analytical data
 
-Blocks: stating a purity again, and selling at confirmed prices. Since 2026-12-30
-no product states a purity, and the prices are still the seeded placeholders.
+Blocks: stating a purity again. Since 2026-12-30 no product states one. The prices
+in the shop are confirmed since 2026-12-31.
 
 Six products are live. For each you need real numbers from the actual batch:
 
-| Product | Purity (HPLC) | COA file | Batch / Lot | Price per pack size |
-|---|---|---|---|---|
-| BPC-157 | | | | |
-| Retatrutide | | | | |
-| GHK-Cu | | | | |
-| MOTS-c | | | | |
-| Semax | | | | |
-| TB-500 | | | | |
+| Product | Purity (HPLC) | COA file | Batch / Lot |
+|---|---|---|---|
+| BPC-157 | | | |
+| Retatrutide | | | |
+| GHK-Cu | | | |
+| MOTS-c | | | |
+| Semax | | | |
+| TB-500 | | | |
 
 Also needed per product: storage conditions, and whether the withdrawal right is
 excluded for sealed vials (§ 312g Abs. 2 Nr. 3 BGB) — see checklist §4.

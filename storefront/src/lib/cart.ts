@@ -17,6 +17,7 @@ import {
 	CART_UPDATED_EVENT,
 	type Cart,
 } from "./cart-state";
+import { stockText, unitsAvailable } from "./variant-availability";
 
 /**
  * Re-exported so importing `cart.ts` still yields the whole cart API. Anything
@@ -127,6 +128,50 @@ export async function refresh(): Promise<Cart | null> {
 	const cart = await getCart();
 	announce(cart);
 	return cart;
+}
+
+// --- Stock ---------------------------------------------------------------
+//
+// Medusa refuses more than there is with an English sentence that names no
+// product. These ask what is left, so that the customer can be told.
+
+/** How many of a pack size can still be ordered. */
+export async function stockLeft(variantId: string): Promise<number> {
+	// The SDK has no method for this route.
+	const { variant } = await medusa.client.fetch<{ variant: HttpTypes.StoreProductVariant }>(
+		`/store/product-variants/${encodeURIComponent(variantId)}`,
+		{ query: { fields: "+inventory_quantity" } },
+	);
+	return unitsAvailable(variant);
+}
+
+/** Why this many could not be added, or null if there are enough of them. */
+export async function shortageWhenAdding(
+	variantId: string,
+	quantity: number,
+): Promise<string | null> {
+	const [left, cart] = await Promise.all([stockLeft(variantId), getCart()]);
+	const inCart = (cart?.items ?? [])
+		.filter((item) => item.variant_id === variantId)
+		.reduce((sum, item) => sum + item.quantity, 0);
+	return left < inCart + quantity ? stockText(left, { inCart }) : null;
+}
+
+/** Everything in the cart that asks for more than there is, or null if nothing does. */
+export async function shortagesInCart(cart: Cart | null): Promise<string | null> {
+	const texts = await Promise.all(
+		(cart?.items ?? []).map(async (item) => {
+			const left = item.variant_id ? await stockLeft(item.variant_id) : 0;
+			return left < item.quantity ? stockText(left, { name: lineName(item) }) : null;
+		}),
+	);
+	const short = texts.filter((text) => text !== null);
+	return short.length ? `${short.join(" ")} Bitte passen Sie den Warenkorb an.` : null;
+}
+
+/** "BPC-157 10 mg" */
+export function lineName(item: HttpTypes.StoreCartLineItem): string {
+	return [item.product_title ?? item.title, item.variant_title].filter(Boolean).join(" ");
 }
 
 // --- Checkout ------------------------------------------------------------

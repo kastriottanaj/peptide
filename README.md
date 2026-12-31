@@ -4,8 +4,8 @@ Monorepo for the peptides project.
 
 > **⚠️ Ordering is paused** (2026-12-30) until the business bank account is in
 > place. The shop took orders from 2026-08-15, by explicit decision and with
-> several blockers still open. The catalog prices are still the seeded
-> placeholders, and no product states a purity until a value is confirmed.
+> several blockers still open. No product states a purity until a value is
+> confirmed.
 >
 > Payment is direct bank transfer into an **interim personal Wise account**
 > (`PUBLIC_BANK_*` in `.env`, never committed), not the business account; the

@@ -173,6 +173,7 @@ const countries = ORDERS_ENABLED ? await listDeliveryCountries() : [];
 			listShippingOptions,
 			chooseShippingOption,
 			completeOrder,
+			shortagesInCart,
 		} from "../lib/cart";
 		import { formatEur, goodsDiscount } from "../lib/pricing";
 		import { el, summaryLine } from "../lib/dom";
@@ -486,13 +487,18 @@ const countries = ORDERS_ENABLED ? await listDeliveryCountries() : [];
 					window.location.href = `/bestellung/?id=${encodeURIComponent(order.id)}`;
 				} catch (error) {
 					console.error(error);
+					// Somebody else may have bought while this form was filled in.
+					const shortages = await getCart()
+						.then(shortagesInCart)
+						.catch(() => null);
 					submitting = false;
 					submit!.textContent = original;
 					syncSubmitState();
 					showError(
-						error instanceof Error && error.message
-							? error.message
-							: "Die Bestellung konnte nicht abgeschlossen werden. Bitte erneut versuchen.",
+						shortages ??
+							(error instanceof Error && error.message
+								? error.message
+								: "Die Bestellung konnte nicht abgeschlossen werden. Bitte erneut versuchen."),
 					);
 				}
 			});
