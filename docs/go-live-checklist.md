@@ -355,6 +355,8 @@ These can be done at any time:
       §1–§6 still open. Basic auth and the site-wide `X-Robots-Tag` are gone;
       the site is public and crawlable. See "What is still open" in
       [deploy.md](deploy.md) for the resulting exposures and how to re-gate.
+- [x] ~~Limit sign-in attempts on the admin~~ — 2026-12-31. One client gets ten in
+      ten minutes, counted apart from the order lookup.
 - [x] ~~Automated database backups~~ — nightly since 2026-12-30, kept for 30 days.
       See "Backups" in [deploy.md](deploy.md).
 - [ ] Monitoring / uptime alerting. Nothing currently reports that the box is

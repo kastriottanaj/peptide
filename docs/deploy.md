@@ -334,6 +334,11 @@ per IP and treats Hetzner ranges harshly. A deploy runs **two** installs: `npm
 ci` for the build (~1400 packages), then a second `npm install` when assembling
 the release. The first spends the IP's budget; the second hits the wall.
 
+Since 2026-12-31 `deploy.sh` hands the release the lock file of the workspace, so
+the second install asks the registry about a handful of packages instead of every
+one. The release also runs on the versions that were tested, not on whatever is
+newest that day.
+
 **The failure is not what it looks like.** Three things mislead:
 
 - *It names a package.* The package in the message is just whichever one npm
@@ -694,10 +699,10 @@ Deliberately out of scope for this deploy, in rough priority order:
   more than one instance. Survivable for one operator on one box; worth moving to
   Redis before the shop is busy.
 - **Cloudflare** in front, per `TECH_STACK.md` — CDN, WAF, rate limiting. So far
-  only the order lookup is limited, by the backend itself (`lib/rate-limit.ts`).
-  It counts per client address. Behind another proxy, every customer would arrive
-  with the address of that proxy and share one limit, so the Caddyfile has to pass
-  on the real address before the switch.
+  only the order lookup and signing in to the admin are limited, by the backend itself
+  (`lib/rate-limit.ts`). It counts per client address. Behind another proxy,
+  everyone would arrive with the address of that proxy and share one limit, so the
+  Caddyfile has to pass on the real address before the switch.
 - **Admin hardening** — 2FA and an IP allowlist on `/app`.
 - **Monitoring / uptime alerting.** Nothing currently reports that the box is
   down. A failed nightly backup is reported, see [Backups](#backups).

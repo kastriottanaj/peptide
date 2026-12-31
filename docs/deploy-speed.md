@@ -92,6 +92,10 @@ replacing them.
 Deliberately **not** `--offline`: a genuinely new dependency is still fetched,
 so a lockfile change cannot silently install stale packages.
 
+Since 2026-12-31 the release install runs without it. It gets the lock file of the
+workspace, so it looks up only a handful of packages, and for those an old cached
+answer may not know the newest version.
+
 Modest on its own. It does not deliver the 8–17 → 3–5 minute win.
 
 ### Cache headers that let a deploy be seen at all
