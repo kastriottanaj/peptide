@@ -80,9 +80,9 @@ What the submitter does, in order:
    submission cannot drift from what shipped and drafts stay excluded in one
    place.
 2. Hashes each URL's built HTML and compares it with the state file. **Only pages
-   whose bytes changed are submitted.** Not `<lastmod>`: the pages and category
-   sitemaps carry build time there, so a lastmod diff would resubmit the whole
-   site on every deploy — which the protocol explicitly asks you not to do.
+   whose bytes changed are submitted**; the protocol explicitly asks you not to
+   resubmit the whole site. Not `<lastmod>`: that is compared with the last deploy,
+   and a failed submission has to be retried in the next one.
 3. Adds URLs that were submitted before, have left the sitemap, and have no file
    in `dist` any more. Submitting a dead URL is how you get the 404 seen and the
    entry dropped.

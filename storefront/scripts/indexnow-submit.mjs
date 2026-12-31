@@ -219,10 +219,9 @@ if (published.size === 0) skip("the sitemaps list no URLs on this origin");
 // ---------------------------------------------------------------------------
 // What changed
 //
-// Hashing the built HTML rather than trusting <lastmod>: the pages and category
-// sitemaps put build time in lastmod, so every deploy would look like a change to
-// every page — and IndexNow asks for changed URLs only. The bytes answer the
-// actual question.
+// Hashing the built HTML rather than reading <lastmod>: the question here is what
+// changed since the last ACCEPTED submission, so that a failed one is retried. The
+// sitemap dates (sitemap-dates.mjs) only know the last deploy.
 // ---------------------------------------------------------------------------
 
 function readState() {

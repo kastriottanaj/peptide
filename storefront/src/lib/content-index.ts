@@ -60,9 +60,11 @@ export function toSitemapUrl(entry: IndexedEntry): SitemapUrl {
  * here.
  *
  * The legal pages (/impressum, /datenschutz, /agb, /widerruf) are deliberately
- * absent: they still carry the `draft` flag and therefore `noindex`, and
- * listing a noindex URL in a sitemap is a contradictory signal. Add them here
- * at priority 0.2 once they are final.
+ * absent: they are indexable, but not final. Add them here at priority 0.2 once
+ * they are.
+ *
+ * None has a date here. The build uses its own time, and the deploy puts in when
+ * the page really changed: see `scripts/sitemap-dates.mjs`.
  */
 const STATIC_ROUTES: Array<Omit<IndexedEntry, "lastModified">> = [
 	{
