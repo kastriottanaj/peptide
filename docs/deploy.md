@@ -321,6 +321,18 @@ systemctl status medusa
 journalctl -u medusa -n 100 --no-pager
 ```
 
+### Migrations that change a link table
+
+`db:migrate` asks before it changes or drops a link table. Nobody can answer that
+in a deploy, so `deploy.sh` leaves such a change out, and the output does not
+mention it. So before deploying a Medusa update, run `npx medusa db:migrate` in
+`backend/apps/backend` against a copy of the database. If it asks, and the change
+is wanted:
+
+```bash
+LINK_CHANGES=all bash /srv/peptides/repo/deploy/deploy.sh <commit-sha>
+```
+
 ### `E429 Too Many Requests` at "Assembling release"
 
 ```
