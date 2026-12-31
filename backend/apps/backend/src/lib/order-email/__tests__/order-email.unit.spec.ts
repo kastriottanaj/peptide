@@ -333,6 +333,7 @@ describe("the owner's alerts", () => {
     currencyCode: "eur",
     total: 154.7,
     adminUrl: "https://api.peptideeinkaufen.de/app/orders/order_1",
+    hasNote: false,
   }
 
   it.each([

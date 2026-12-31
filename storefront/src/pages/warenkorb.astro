@@ -1,10 +1,13 @@
 ---
 import BaseLayout from "../layouts/BaseLayout.astro";
+import CartContents from "../components/CartContents.astro";
+import CartPlaceholder from "../components/CartPlaceholder.astro";
 import OrdersClosedNotice from "../components/OrdersClosedNotice.astro";
 import { ORDERS_ENABLED } from "../lib/shop";
 
-// The cart is client-side (static output), so this page renders a shell and the
-// script below fills it in. Not indexable — it is per-visitor state.
+// The cart is client-side (static output), so this page renders a shell and
+// `cart-view.ts` fills it in. The cart icon opens the same cart as a panel, see
+// `CartDrawer.astro`; it still leads here in a new tab, and while ordering is closed.
 //
 // While orders are closed the cart stays viewable: anyone holding one from
 // before got it legitimately, and emptying it for them is its own surprise. Only
@@ -14,398 +17,75 @@ import { ORDERS_ENABLED } from "../lib/shop";
 <BaseLayout
 	title="Warenkorb"
 	description="Ihr Warenkorb bei Peptide Einkaufen."
+	cartDrawer={false}
 >
-	<h1>Warenkorb</h1>
+	<div class="cart" data-cart-page>
+		<h1>Warenkorb</h1>
 
-	<div data-cart-root>
-		{/* Always in the page: a live region that only appears together with its text
-		    is not announced reliably. */}
-		<p class="cart__status" role="status" data-cart-status />
+		<CartPlaceholder />
 
-		<p data-cart-loading>Warenkorb wird geladen …</p>
-
-		<div data-cart-empty hidden>
-			<p>Ihr Warenkorb ist leer.</p>
-			<a class="btn btn--green" href="/produkte/">Sortiment ansehen</a>
-		</div>
-
-		<div class="cart" data-cart-filled hidden>
-			<ul class="cart__lines" data-cart-lines></ul>
-
-			<aside class="cart__summary">
-				<h2>Zusammenfassung</h2>
-
-				<div class="cart__row">
-					<span>Zwischensumme</span>
-					<span data-cart-subtotal></span>
-				</div>
-
-				<div class="cart__row cart__row--discount" data-cart-discount-row hidden>
-					<span>Mengenrabatt</span>
-					<span data-cart-discount></span>
-				</div>
-
-				<p class="cart__hint" data-cart-discount-hint hidden></p>
-				<p class="cart__hint" data-cart-shipping-hint hidden></p>
-
-				<div class="cart__row cart__row--total">
-					<span>Gesamt</span>
-					<span data-cart-total></span>
-				</div>
-
-				<p class="cart__note">
-					Mengenrabatte sind bereits enthalten. Versandkosten werden an der
-					Kasse berechnet.
-				</p>
-
-				{
-					ORDERS_ENABLED ? (
-						<a class="btn btn--green cart__checkout" href="/kasse/">
-							Zur Kasse
-						</a>
-					) : (
-						<OrdersClosedNotice contact={false} />
-					)
-				}
-			</aside>
+		<div data-cart-state="filled" hidden>
+			<CartContents />
+			<p class="cart__total">Gesamt <strong data-cart="total"></strong></p>
+			{
+				ORDERS_ENABLED ? (
+					<a class="btn btn--green cart__checkout" href="/kasse/">
+						Zur Kasse
+					</a>
+				) : (
+					<OrdersClosedNotice contact={false} />
+				)
+			}
+			<a class="cart__more" href="/produkte/">Weiter einkaufen</a>
 		</div>
 	</div>
 
 	<script>
-		import {
-			getCart,
-			updateLine,
-			removeLine,
-			stockLeft,
-			shortagesInCart,
-			lineName,
-			type Cart,
-		} from "../lib/cart";
-		import {
-			formatEur,
-			goodsDiscount,
-			bestLineDiscountRate,
-			nextQuantityTier,
-			FREE_SHIPPING_THRESHOLD_EUR,
-		} from "../lib/pricing";
-		import { el } from "../lib/dom";
-		import { stockText } from "../lib/variant-availability";
+		import { shortagesInCart } from "../lib/cart";
+		import { cartView } from "../lib/cart-view";
 
-		type Line = NonNullable<Cart["items"]>[number];
+		const root = document.querySelector<HTMLElement>("[data-cart-page]")!;
+		const load = cartView(root);
 
-		const root = document.querySelector<HTMLElement>("[data-cart-root]");
-		if (root) {
-			const loading = root.querySelector<HTMLElement>("[data-cart-loading]");
-			const empty = root.querySelector<HTMLElement>("[data-cart-empty]");
-			const filled = root.querySelector<HTMLElement>("[data-cart-filled]");
-			const lines = root.querySelector<HTMLElement>("[data-cart-lines]");
-			const subtotalEl = root.querySelector<HTMLElement>("[data-cart-subtotal]");
-			const totalEl = root.querySelector<HTMLElement>("[data-cart-total]");
-			const discountHint = root.querySelector<HTMLElement>("[data-cart-discount-hint]");
-			const shippingHint = root.querySelector<HTMLElement>("[data-cart-shipping-hint]");
-			const statusEl = root.querySelector<HTMLElement>("[data-cart-status]");
-
-			const say = (message: string) => {
-				if (statusEl) statusEl.textContent = message;
-			};
-
-			/**
-			 * Set a line to `wanted`, or to what is left if that is less. Medusa also
-			 * refuses to lower a line that would still ask for too much, so after
-			 * somebody else has bought, "−" alone would not get the customer out.
-			 */
-			const setQuantity = async (item: Line, wanted: number): Promise<string> => {
-				try {
-					render(await updateLine(item.id, wanted));
-					return "";
-				} catch (error) {
-					const left = item.variant_id ? await stockLeft(item.variant_id) : 0;
-					if (left >= wanted) throw error;
-
-					const text = stockText(left, { name: lineName(item) });
-					if (left < 1) return `${text} Bitte entfernen Sie den Artikel.`;
-					if (left === item.quantity) return text;
-					render(await updateLine(item.id, left));
-					return `${text} Die Menge wurde angepasst.`;
-				}
-			};
-
-			/** Run a change and tell the customer what came of it. */
-			const change = async (work: () => Promise<string>) => {
-				say("");
-				try {
-					say(await work());
-				} catch (error) {
-					console.error(error);
-					say("Der Warenkorb konnte nicht geändert werden. Bitte erneut versuchen.");
-				}
-			};
-
-			const render = (cart: Awaited<ReturnType<typeof getCart>>) => {
-				loading?.setAttribute("hidden", "");
-
-				const items = cart?.items ?? [];
-				if (!cart || items.length === 0) {
-					empty?.removeAttribute("hidden");
-					filled?.setAttribute("hidden", "");
-					return;
-				}
-
-				empty?.setAttribute("hidden", "");
-				filled?.removeAttribute("hidden");
-
-				const currency = cart.currency_code ?? "eur";
-
-				if (lines) {
-					lines.replaceChildren(
-						...items.map((item) => {
-							const li = el("li", undefined, "cart__line");
-
-							const info = el("div", undefined, "cart__line-info");
-							info.append(
-								el("p", item.product_title ?? item.title ?? "", "cart__line-title"),
-								el("p", item.variant_title ?? "", "cart__line-variant"),
-							);
-
-							const stepButton = (step: number, label: string, glyph: string) => {
-								const button = el("button", glyph);
-								button.type = "button";
-								button.setAttribute("aria-label", label);
-								button.addEventListener("click", () =>
-									change(() => setQuantity(item, (item.quantity ?? 1) + step)),
-								);
-								return button;
-							};
-
-							const qty = el("div", undefined, "cart__qty");
-							qty.append(
-								stepButton(-1, "Menge verringern", "−"),
-								el("span", String(item.quantity ?? 0)),
-								stepButton(1, "Menge erhöhen", "+"),
-							);
-
-							const remove = el("button", "Entfernen", "cart__remove");
-							remove.type = "button";
-							remove.setAttribute("aria-label", "Artikel entfernen");
-							remove.addEventListener("click", () =>
-								change(async () => {
-									render(await removeLine(item.id));
-									return "";
-								}),
-							);
-
-							li.append(
-								info,
-								qty,
-								el("p", formatEur(item.total ?? 0, currency), "cart__line-total"),
-								remove,
-							);
-							return li;
-						}),
-					);
-				}
-
-				// Merchandise before discount, for display.
-				const subtotal = cart.item_subtotal ?? cart.subtotal ?? 0;
-				// Merchandise AFTER discount — the exact basis the free-shipping
-				// promotion uses in Medusa. Using item_subtotal here would let the
-				// hint promise free shipping the order then charges for.
-				const merchandiseAfterDiscount = cart.item_total ?? subtotal;
-				const discount = goodsDiscount(subtotal, merchandiseAfterDiscount);
-				if (subtotalEl) subtotalEl.textContent = formatEur(subtotal, currency);
-				// Not `cart.total`: after a visit to the checkout that includes
-				// shipping, which this page says is added there.
-				if (totalEl) totalEl.textContent = formatEur(merchandiseAfterDiscount, currency);
-
-				const discountRow = root.querySelector<HTMLElement>("[data-cart-discount-row]");
-				const discountEl = root.querySelector<HTMLElement>("[data-cart-discount]");
-				if (discountRow && discountEl) {
-					discountRow.toggleAttribute("hidden", discount <= 0);
-					discountEl.textContent = `− ${formatEur(discount, currency)}`;
-				}
-
-				// Display-only nudges; Medusa stays authoritative for what is charged.
-				//
-				// The tiers apply per position, not to the cart's total unit count:
-				// a cart of 2 × A + 1 × B has three units but no line that reaches
-				// the three-unit tier, so counting units across the cart promised a
-				// discount the order never applied.
-				const lineQuantities = (cart.items ?? []).map((item) => item.quantity ?? 0);
-				const rate = bestLineDiscountRate(lineQuantities);
-				const next = nextQuantityTier(lineQuantities);
-
-				if (discountHint) {
-					if (rate > 0) {
-						discountHint.textContent = `Mengenrabatt: bis zu ${Math.round(rate * 100)} % auf Positionen mit mehreren Einheiten.`;
-						discountHint.removeAttribute("hidden");
-					} else if (next) {
-						discountHint.textContent = `Noch ${next.missing} × dieselbe Packgröße bis ${Math.round(next.rate * 100)} % Mengenrabatt.`;
-						discountHint.removeAttribute("hidden");
-					} else {
-						discountHint.setAttribute("hidden", "");
-					}
-				}
-
-				if (shippingHint) {
-					const missing = FREE_SHIPPING_THRESHOLD_EUR - merchandiseAfterDiscount;
-					if (missing > 0) {
-						shippingHint.textContent = `Noch ${formatEur(missing, currency)} bis zum kostenlosen Versand.`;
-					} else {
-						shippingHint.textContent = "Versandkostenfrei ✓";
-					}
-					shippingHint.removeAttribute("hidden");
-				}
-			};
-
-			getCart()
-				.then((cart) => {
-					render(cart);
-					// Better said here than after the whole checkout form is filled in.
-					shortagesInCart(cart)
-						.then((shortages) => shortages && say(shortages))
-						.catch(console.error);
-				})
-				.catch((error) => {
-					console.error(error);
-					if (loading) {
-						loading.textContent =
-							"Der Warenkorb konnte nicht geladen werden. Bitte Seite neu laden.";
-					}
-				});
-		}
+		load()
+			// Better said here than after the whole checkout form is filled in.
+			.then(shortagesInCart)
+			.then((shortages) => {
+				if (shortages) root.querySelector("[data-cart-status]")!.textContent = shortages;
+			})
+			.catch(console.error);
 	</script>
 
 	<style>
-		.cart__status {
-			margin: 0;
-		}
-		/* Stays in view on a phone, where the line that was changed can be far down. */
-		.cart__status:not(:empty) {
-			position: sticky;
-			top: 5rem;
-			margin-bottom: 1rem;
-			padding: 0.7rem 0.9rem;
-			border-radius: var(--radius-sm);
-			background: var(--c-warn-bg);
-			color: var(--c-warn-ink);
-			font-size: 0.9rem;
-			font-weight: 600;
-		}
 		.cart {
-			display: grid;
-			grid-template-columns: 1fr minmax(0, 320px);
-			gap: 2.5rem;
-			align-items: start;
+			max-width: 36rem;
+			margin-inline: auto;
 		}
-		.cart__lines {
-			list-style: none;
-			margin: 0;
-			padding: 0;
-		}
-		/* The script builds these rows, and Astro's scoped styles only reach
-		   elements that are in the template. */
-		.cart__lines :global(.cart__line) {
-			display: grid;
-			grid-template-columns: 1fr auto auto auto;
-			align-items: center;
-			gap: 1rem;
-			padding: 1rem 0;
-			border-bottom: 1px solid var(--c-border);
-		}
-		.cart__lines :global(.cart__line-title) {
-			margin: 0;
-			font-weight: 700;
-		}
-		.cart__lines :global(.cart__line-variant) {
-			margin: 0.15rem 0 0;
-			font-size: 0.85rem;
-			color: var(--c-muted);
-		}
-		.cart__lines :global(.cart__qty) {
-			display: flex;
-			align-items: center;
-			gap: 0.5rem;
-			border: 1px solid var(--c-border);
-			border-radius: 999px;
-			padding: 0.25rem 0.6rem;
-		}
-		.cart__lines :global(.cart__qty button) {
-			border: none;
-			background: transparent;
-			cursor: pointer;
-			font-size: 1rem;
-			font-weight: 700;
-			color: var(--c-navy);
-		}
-		.cart__lines :global(.cart__line-total) {
-			margin: 0;
-			font-weight: 700;
-			min-width: 5.5rem;
-			text-align: right;
-		}
-		.cart__lines :global(.cart__remove) {
-			border: none;
-			background: transparent;
-			color: var(--c-muted);
-			font-size: 0.82rem;
-			cursor: pointer;
-			text-decoration: underline;
-		}
-		.cart__lines :global(.cart__remove:hover) {
-			color: var(--c-navy);
-		}
-		.cart__summary {
-			background: var(--c-cream-soft);
-			border: 1px solid var(--c-border);
-			border-radius: var(--radius);
-			padding: 1.25rem 1.4rem;
-		}
-		.cart__summary h2 {
-			font-size: 1rem;
-			margin: 0 0 1rem;
-		}
-		.cart__row {
+		.cart__total {
 			display: flex;
 			justify-content: space-between;
-			font-size: 0.92rem;
-			padding: 0.35rem 0;
-		}
-		.cart__row--discount {
-			color: var(--c-green-dark);
-			font-weight: 600;
-		}
-		.cart__row--total {
-			border-top: 1px solid var(--c-border);
-			margin-top: 0.6rem;
+			align-items: baseline;
+			margin: 0.6rem 0 1.25rem;
 			padding-top: 0.8rem;
-			font-size: 1.05rem;
-			font-weight: 800;
+			border-top: 1px solid var(--c-border);
+			font-weight: 700;
+		}
+		.cart__total strong {
 			color: var(--c-navy);
-		}
-		.cart__hint {
-			margin: 0.35rem 0;
-			font-size: 0.82rem;
-			color: var(--c-green-dark);
-			font-weight: 600;
-		}
-		.cart__note {
-			margin: 0.9rem 0 1rem;
-			font-size: 0.78rem;
-			color: var(--c-muted);
+			font-size: 1.4rem;
+			font-weight: 800;
 		}
 		.cart__checkout {
-			width: 100%;
+			display: flex;
 			justify-content: center;
+			padding-block: 0.95rem;
 		}
-
-		@media (max-width: 820px) {
-			.cart {
-				grid-template-columns: 1fr;
-			}
-			.cart__lines :global(.cart__line) {
-				grid-template-columns: 1fr auto;
-				row-gap: 0.5rem;
-			}
+		.cart__more {
+			display: block;
+			margin-top: 1rem;
+			color: var(--c-muted);
+			font-size: 0.9rem;
+			text-align: center;
 		}
 	</style>
 </BaseLayout>

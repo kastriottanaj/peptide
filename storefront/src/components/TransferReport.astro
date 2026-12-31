@@ -1,0 +1,40 @@
+---
+/**
+ * "Ich habe überwiesen", for both order pages. Shown and operated by
+ * `showTransferReport()` in `lib/bank.ts`.
+ */
+---
+
+<div class="report">
+	<div data-report-offer hidden>
+		<p>
+			Schon überwiesen? Dann können Sie uns das hier mitteilen. Notwendig ist
+			es nicht: Ihre Zahlung ordnen wir auch ohne diese Meldung zu.
+		</p>
+		<button type="button" class="btn btn--green" data-report-button>
+			Ich habe überwiesen
+		</button>
+	</div>
+	<p role="status" data-report-note></p>
+</div>
+
+<style>
+	.report {
+		margin-top: 1.25rem;
+		padding-top: 1.25rem;
+		border-top: 1px solid var(--c-border);
+		font-size: 0.9rem;
+	}
+	.report p {
+		margin: 0;
+	}
+	.report .btn {
+		margin-top: 0.75rem;
+	}
+	.report [role="status"]:not(:empty) {
+		font-weight: 600;
+	}
+	.report > :not([hidden]) + [role="status"]:not(:empty) {
+		margin-top: 0.75rem;
+	}
+</style>

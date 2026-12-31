@@ -1,0 +1,19 @@
+---
+/**
+ * Stands in for the cart while it is loading or empty. `lib/cart-view.ts` shows what
+ * applies, and puts the focus here when a visitor removes the last line.
+ */
+---
+
+<p data-cart-state="loading">Warenkorb wird geladen …</p>
+
+<div data-cart-state="empty" tabindex="-1" hidden>
+	<p>Ihr Warenkorb ist leer.</p>
+	<a class="btn btn--green" href="/produkte/">Sortiment ansehen</a>
+</div>
+
+<style>
+	div:focus {
+		outline: none;
+	}
+</style>

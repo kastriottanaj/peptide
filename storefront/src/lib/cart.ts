@@ -4,7 +4,7 @@
  * goes straight to Medusa, which stays authoritative for prices and totals.
  *
  * Every mutation dispatches `cart:updated` on `window` so the header badge and
- * the cart page can react without a framework.
+ * whatever shows the cart (`cart-view.ts`) can react without a framework.
  */
 import type { HttpTypes } from "@medusajs/types";
 import { medusa, getDefaultRegionId } from "./medusa";
@@ -12,6 +12,7 @@ import {
 	announce,
 	cartItemCount,
 	clearCartId,
+	latestCart,
 	readCartId,
 	writeCartId,
 	CART_UPDATED_EVENT,
@@ -99,34 +100,52 @@ export async function addLine(variantId: string, quantity = 1): Promise<Cart> {
 	return cart;
 }
 
-export async function updateLine(lineId: string, quantity: number): Promise<Cart> {
-	if (quantity < 1) return removeLine(lineId);
-
-	const current = await getOrCreateCart();
-	const { cart } = await medusa.store.cart.updateLineItem(
-		current.id,
-		lineId,
-		{ quantity },
-		{ fields: CART_FIELDS },
-	);
-	announce(cart);
-	return cart;
-}
-
-export async function removeLine(lineId: string): Promise<Cart> {
+async function updateLine(lineId: string, quantity: number): Promise<void> {
 	const id = readCartId();
-	if (!id) throw new Error("No cart to remove a line from.");
+	if (!id) throw new Error("No cart to change.");
 
-	await medusa.store.cart.deleteLineItem(id, lineId);
-	const { cart } = await medusa.store.cart.retrieve(id, { fields: CART_FIELDS });
+	if (quantity < 1) await medusa.store.cart.deleteLineItem(id, lineId);
+	const { cart } =
+		quantity < 1
+			? await medusa.store.cart.retrieve(id, { fields: CART_FIELDS })
+			: await medusa.store.cart.updateLineItem(id, lineId, { quantity }, { fields: CART_FIELDS });
 	announce(cart);
-	return cart;
 }
 
-/** Re-broadcast the current cart, e.g. on first page load. */
+/**
+ * Set a line to `wanted`, or to what is left if that is less, and return what the
+ * customer has to be told about it. 0 removes the line.
+ *
+ * Medusa also refuses to lower a line that would still ask for too much, so after
+ * somebody else has bought, "−" alone would not get the customer out.
+ */
+export async function changeQuantity(
+	line: HttpTypes.StoreCartLineItem,
+	wanted: number,
+): Promise<string> {
+	try {
+		await updateLine(line.id, wanted);
+		return "";
+	} catch (error) {
+		const left = line.variant_id ? await stockLeft(line.variant_id) : 0;
+		if (left >= wanted) throw error;
+
+		const text = stockText(left, { name: lineName(line) });
+		if (left < 1) return `${text} Bitte entfernen Sie den Artikel.`;
+		if (left === line.quantity) return text;
+		await updateLine(line.id, left);
+		return `${text} Die Menge wurde angepasst.`;
+	}
+}
+
+/**
+ * Read the cart and announce it, e.g. on first page load. Not if a change was
+ * quicker: the answer would then bring back the cart from before it.
+ */
 export async function refresh(): Promise<Cart | null> {
+	const before = latestCart();
 	const cart = await getCart();
-	announce(cart);
+	if (latestCart() === before) announce(cart);
 	return cart;
 }
 
@@ -181,6 +200,7 @@ export type CheckoutAddress = {
 	last_name: string;
 	company: string;
 	address_1: string;
+	address_2?: string;
 	postal_code: string;
 	city: string;
 	country_code: string;
@@ -194,6 +214,8 @@ export type CheckoutAddress = {
 export type CheckoutNotes = {
 	/** For invoicing. Empty when the customer gave none. */
 	vat_id: string;
+	/** What the customer wants to add, such as their own order number. */
+	order_note: string;
 	/** When the customer confirmed that they are not a consumer. */
 	business_confirmed_at: string;
 };
@@ -240,14 +262,15 @@ export async function setDeliveryCountry(countryCode: string): Promise<Cart> {
 	return cart;
 }
 
-/** Apply a promotion code; Medusa decides whether it is valid. */
+/**
+ * Apply a promotion code; Medusa decides whether it is valid. It tells capitals apart,
+ * which somebody typing a code does not.
+ */
 export async function applyPromoCode(code: string): Promise<Cart> {
-	const current = await getOrCreateCart();
-	const { cart } = await medusa.store.cart.update(
-		current.id,
-		{ promo_codes: [code] },
-		{ fields: CART_FIELDS },
-	);
+	const { id } = await getOrCreateCart();
+	const apply = (promo_codes: string[]) =>
+		medusa.store.cart.update(id, { promo_codes }, { fields: CART_FIELDS });
+	const { cart } = await apply([code]).catch(() => apply([code.toUpperCase()]));
 	announce(cart);
 	return cart;
 }
@@ -287,6 +310,9 @@ export async function chooseShippingOption(optionId: string): Promise<Cart> {
  *
  * The cart id is only cleared once Medusa confirms the order, so a failure
  * mid-way leaves the customer's cart intact.
+ *
+ * Unlike the other changes this one is not announced: the checkout moves on to the
+ * order page, and would show an empty cart until it is there.
  */
 export async function completeOrder(): Promise<HttpTypes.StoreOrder> {
 	const cart = await getOrCreateCart();
@@ -305,6 +331,5 @@ export async function completeOrder(): Promise<HttpTypes.StoreOrder> {
 	}
 
 	clearCartId();
-	announce(null);
 	return result.order;
 }

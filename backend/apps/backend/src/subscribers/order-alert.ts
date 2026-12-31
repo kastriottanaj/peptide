@@ -28,7 +28,7 @@ export default async function orderAlertHandler({
     data: [order],
   } = await query.graph({
     entity: "order",
-    fields: ["display_id", "currency_code", "total"],
+    fields: ["display_id", "currency_code", "total", "metadata"],
     filters: { id: data.id },
   })
   if (!order) return
@@ -46,6 +46,7 @@ export default async function orderAlertHandler({
       currencyCode: order.currency_code,
       total: Number(order.total),
       adminUrl: adminOrderUrl(data.id),
+      hasNote: Boolean(order.metadata?.order_note),
     }),
   })
 }

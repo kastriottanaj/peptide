@@ -1,0 +1,210 @@
+---
+/**
+ * The cart as a panel from the right. Opens after something was added, and from the
+ * cart icon, which without it is a link to the cart page.
+ *
+ * A native modal `<dialog>`: the browser keeps the focus inside, closes it with Esc and
+ * gives the focus back.
+ */
+import CartContents from "./CartContents.astro";
+import CartPlaceholder from "./CartPlaceholder.astro";
+---
+
+<dialog class="drawer" closedby="any" aria-labelledby="cart-drawer-title" data-cart-drawer>
+	<header class="drawer__head">
+		<h2 id="cart-drawer-title">
+			Warenkorb
+			<span class="drawer__count" data-cart="count" data-cart-state="filled" hidden></span>
+		</h2>
+		<button
+			class="drawer__close"
+			type="button"
+			aria-label="Warenkorb schließen"
+			autofocus
+			data-cart-close
+		>
+			<svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+				<path d="m6 6 12 12M18 6 6 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+			</svg>
+		</button>
+	</header>
+
+	<div class="drawer__body">
+		<CartPlaceholder />
+		<div data-cart-state="filled" hidden>
+			<CartContents />
+		</div>
+	</div>
+
+	<footer class="drawer__foot" data-cart-state="filled" hidden>
+		<p>Gesamt <strong data-cart="total"></strong></p>
+		<a class="btn btn--green" href="/kasse/">Zur Kasse</a>
+	</footer>
+</dialog>
+
+<script>
+	import { CART_OPEN_EVENT } from "../lib/cart-state";
+
+	const drawer = document.querySelector<HTMLDialogElement>("[data-cart-drawer]")!;
+	const icon = document.querySelector<HTMLAnchorElement>("[data-cart-link]")!;
+
+	/** Brings the 141 kB Medusa SDK along, so not before a visitor heads for the cart. */
+	let view: Promise<() => Promise<unknown>> | undefined;
+	const prepare = () =>
+		(view ??= import("../lib/cart-view").then(({ cartView }) => cartView(drawer)));
+
+	for (const element of document.querySelectorAll("[data-cart-intent]")) {
+		for (const event of ["pointerenter", "pointerdown", "focusin"]) {
+			element.addEventListener(event, prepare, { once: true, passive: true });
+		}
+	}
+
+	const open = async () => {
+		drawer.showModal();
+		try {
+			return await prepare();
+		} catch {
+			// Its code did not arrive. The cart page may still work.
+			window.location.assign(icon.href);
+		}
+	};
+
+	window.addEventListener(CART_OPEN_EVENT, open);
+
+	icon.setAttribute("aria-haspopup", "dialog");
+	icon.addEventListener("click", async (event) => {
+		// A new tab or window gets the cart page.
+		if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+		event.preventDefault();
+		const load = await open();
+		load?.();
+	});
+
+	drawer.querySelector("[data-cart-close]")!.addEventListener("click", () => drawer.close());
+
+	// Safari does not know `closedby`.
+	if (!("closedBy" in HTMLDialogElement.prototype)) {
+		drawer.addEventListener("click", (event) => {
+			const outside = event.clientX < drawer.getBoundingClientRect().left;
+			if (event.target === drawer && outside) drawer.close();
+		});
+	}
+
+	// Otherwise it is still open when the visitor comes back.
+	window.addEventListener("pagehide", () => drawer.close());
+</script>
+
+<style>
+	.drawer {
+		inset: 0 0 0 auto;
+		width: min(27rem, 100%);
+		max-width: none;
+		height: 100dvh;
+		max-height: none;
+		margin: 0;
+		padding: 0;
+		border: 0;
+		background: var(--c-white);
+		color: var(--c-ink);
+	}
+	.drawer[open] {
+		display: flex;
+		flex-direction: column;
+	}
+	.drawer:modal {
+		overscroll-behavior: contain;
+	}
+	.drawer::backdrop {
+		background: var(--c-scrim);
+		overflow: hidden;
+		overscroll-behavior: contain;
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.drawer {
+			translate: 100%;
+			transition-property: translate, display, overlay;
+			transition-duration: 0.25s;
+			transition-timing-function: ease-out;
+			transition-behavior: allow-discrete;
+		}
+		.drawer[open] {
+			translate: 0;
+		}
+		@starting-style {
+			.drawer[open] {
+				translate: 100%;
+			}
+		}
+	}
+
+	.drawer__head,
+	.drawer__foot {
+		display: flex;
+		justify-content: space-between;
+		align-items: center;
+		gap: 1rem;
+		padding: 0.9rem 1.25rem;
+	}
+	.drawer__head {
+		border-bottom: 1px solid var(--c-border);
+	}
+	.drawer__head h2 {
+		margin: 0;
+		font-size: 1.2rem;
+	}
+	.drawer__count {
+		margin-left: 0.35rem;
+		color: var(--c-muted);
+		font-size: 0.9rem;
+		font-weight: 600;
+		letter-spacing: 0;
+	}
+	.drawer__close {
+		display: grid;
+		place-items: center;
+		width: 44px;
+		height: 44px;
+		margin-right: -0.75rem;
+		border: 0;
+		border-radius: 999px;
+		background: none;
+		color: var(--c-navy);
+		cursor: pointer;
+	}
+	.drawer__close:hover {
+		background: var(--c-surface-2);
+	}
+	.drawer__close:focus-visible {
+		outline: 2px solid var(--c-green);
+	}
+
+	.drawer__body {
+		--cart-status-top: 0;
+		flex: 1;
+		min-height: 0;
+		overflow-y: auto;
+		overscroll-behavior: contain;
+		padding: 1.25rem;
+	}
+
+	.drawer__foot {
+		border-top: 1px solid var(--c-border);
+		padding-bottom: max(0.9rem, env(safe-area-inset-bottom));
+	}
+	.drawer__foot p {
+		margin: 0;
+		color: var(--c-muted);
+		font-size: 0.82rem;
+		font-weight: 600;
+	}
+	.drawer__foot strong {
+		display: block;
+		color: var(--c-navy);
+		font-size: 1.3rem;
+		line-height: 1.2;
+	}
+	.drawer__foot .btn {
+		padding: 0.85rem 2rem;
+	}
+</style>

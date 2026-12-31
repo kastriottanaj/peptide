@@ -9,7 +9,8 @@ import { updateRegionsWorkflow } from "@medusajs/medusa/core-flows";
  *
  * The storefront says the same in fixed text, which has to change with this list:
  * `versand-zahlung`, `agb`, `contact` and `about` under `storefront/src/pages`.
- * Outside Germany the shipping fee is a different one, see `seed-shipping.ts`.
+ * Outside Germany the shipping fee is a different one, see `seed-shipping.ts`. The
+ * cart quotes the German one, see `cartTotals()` in `storefront/src/lib/pricing.ts`.
  *
  * Idempotent. Run with:
  *   npx medusa exec ./src/scripts/set-delivery-countries.ts

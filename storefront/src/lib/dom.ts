@@ -23,9 +23,14 @@ export function el<K extends keyof HTMLElementTagNameMap>(
 	return node;
 }
 
+/** Set again, the same text would be read out again where a live region holds it. */
+export function setText(element: Element, text: string): void {
+	if (element.textContent !== text) element.textContent = text;
+}
+
 /**
- * One "3× Semaglutid 10 mg — 149,00 €" row, shared by the checkout summary, the
- * order confirmation and the guest order lookup so the three cannot drift.
+ * One "3× Semaglutid 10 mg — 149,00 €" row, shared by the order confirmation and
+ * the guest order lookup so the two cannot drift.
  */
 export function summaryLine(line: {
 	quantity?: number | null;

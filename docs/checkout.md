@@ -4,7 +4,9 @@ How an order gets from the product page to money in the bank, what is
 implemented, and what still blocks going live.
 
 Design rationale and the mapping from the `peptide` project lives in
-[`specs/2026-07-26-checkout-workflow.md`](specs/2026-07-26-checkout-workflow.md).
+[`specs/2026-07-26-checkout-workflow.md`](specs/2026-07-26-checkout-workflow.md), the
+design of the pages in
+[`specs/2026-12-31-purchase-journey.md`](specs/2026-12-31-purchase-journey.md).
 This file is the operational picture.
 
 ---
@@ -91,16 +93,17 @@ the amount matches the order total exactly.
 
 | Step | URL | What happens |
 |---|---|---|
-| 1. Pick pack size | `/produkte/<handle>` | Radio per variant, quantity stepper, add to cart |
-| 2. Review | `/warenkorb` | Change quantity, remove lines, see the earned quantity discount |
-| 3. Checkout | `/kasse` | Contact, address, optional discount code, shipping, mandatory legal confirmation |
-| 4. Confirmation | `/bestellung?id=…` | Order number, bank details, amount, **payment reference**, each with a copy button |
-| 5. Transfer | customer's bank | Customer transfers, quoting the reference, and may click "Ich habe überwiesen" |
+| 1. Choose | `/produkte/<handle>` | Pack size, quantity with the discount it earns, total, add to cart |
+| 2. Cart | panel from the right, on every page | Opens after adding and from the cart icon: quantities, totals with shipping. `/warenkorb` shows the same as a page |
+| 3. Checkout | `/kasse` | Contact, address, optional discount code, shipping, note, mandatory confirmations. The cart stands beside them and can still be changed |
+| 4. Pay | `/bestellung?id=…` | The order is placed. Bank details, amount and **payment reference**, each with a copy button, beside the order |
+| 5. Transfer | customer's bank | Customer transfers, quoting the reference |
+| 6. Thanks | the same page | After "Ich habe überwiesen", which is optional: the order at a glance, the bank details folded away |
 | — Lost the page? | `/bestellung/suchen` | Order number + email returns the same details and the order status |
-| 6. Reconcile | Medusa admin `/app` | Staff match the incoming transfer and **capture the payment** |
-| 7. Ship | Medusa admin `/app` | Staff fulfill the items, then **mark the parcel as shipped** |
+| 7. Reconcile | Medusa admin `/app` | Staff match the incoming transfer and **capture the payment** |
+| 8. Ship | Medusa admin `/app` | Staff fulfill the items, then **mark the parcel as shipped** |
 
-Steps 6 and 7 are manual and deliberate — same as the source project. Nothing
+Steps 7 and 8 are manual and deliberate — same as the source project. Nothing
 ships before the money arrives.
 
 ## What the owner does, and what the customer is told
@@ -152,16 +155,22 @@ pieces are plain `<script>` islands.
 | File | Role |
 |---|---|
 | `src/lib/cart.ts` | Cart + checkout calls; dispatches `cart:updated` |
-| `src/lib/pricing.ts` | Discount tiers and shipping thresholds, **display only** |
+| `src/lib/cart-state.ts` | What of it needs no Medusa client, which every page loads |
+| `src/lib/cart-view.ts` | Fills and operates `CartContents.astro`, wherever it stands |
+| `src/lib/pricing.ts` | Discount tiers, shipping thresholds and cart totals, **display only** |
 | `src/lib/variant-availability.ts` | How many of a size can be ordered, and what a customer reads who wants more |
 | `src/lib/bank.ts` | Shows the bank details sent with an order; payment-reference fallback; reports a transfer |
 | `src/lib/order-status.ts` | Payment and shipping status in German; tracking links |
+| `src/components/AddToCart.astro` | The purchase box: pack size, quantity, total, add button |
+| `src/components/CartContents.astro` | Lines, free-shipping progress and totals: in the panel, on the cart page, in the checkout |
+| `src/components/CartDrawer.astro` | The panel. Part of `BaseLayout.astro` while ordering is open |
+| `src/components/CartPlaceholder.astro` | What stands there while the cart is loading or empty |
 | `src/components/PaymentDetails.astro` | Payment details with copy buttons, for both order pages |
+| `src/components/TransferReport.astro` | "Ich habe überwiesen", for both order pages |
 | `src/components/OrderStatus.astro` | Payment and shipping status, for both order pages |
-| `src/components/AddToCart.astro` | Pack size, quantity, add button |
 | `src/pages/warenkorb.astro` | Cart page |
 | `src/pages/kasse.astro` | Single-page checkout |
-| `src/pages/bestellung.astro` | Order confirmation |
+| `src/pages/bestellung.astro` | The steps after ordering: pay, thanks, status |
 | `src/pages/bestellung/suchen.astro` | Order lookup |
 
 **Backend**
@@ -169,7 +178,7 @@ pieces are plain `<script>` islands.
 | File | Role |
 |---|---|
 | `src/subscribers/order-bank-reference.ts` | Assigns the `PE-` reference on `order.placed` |
-| `src/api/store/orders/[id]/bank-details/route.ts` | Bank details for one order |
+| `src/api/store/orders/[id]/bank-details/route.ts` | Bank details for one order, and when its transfer was reported |
 | `src/api/store/order-lookup/route.ts` | Order, status and bank details by order number + email |
 | `src/api/store/order-lookup/transfer-report/route.ts` | Records "Ich habe überwiesen" |
 | `src/lib/rate-limit.ts` | Lets one client use these two 20 times in ten minutes |
@@ -212,6 +221,10 @@ institution name and without the business confirmation. An order in the admin sh
 the name under "Customer" and the time of the confirmation under "Metadata", as
 `business_confirmed_at`. Background:
 [specs/2026-08-15-b2b-only.md](specs/2026-08-15-b2b-only.md).
+
+**Notes** — what a customer adds to an order is under "Metadata" as well, as
+`order_note`, and the VAT id as `vat_id`. The admin shows metadata only after a
+click, so the alert for a new order says that there is a note.
 
 **Payment reference** — `PE-XXXXXX`, six characters from
 `ABCDEFGHJKMNPQRSTUVWXYZ23456789`. `I`, `L`, `O`, `0` and `1` are deliberately
@@ -286,8 +299,9 @@ cd ../backend && npm run lint && npm run build
 
 Manually, against a running dev server:
 
-- Add 2 units → no discount. Add a 3rd → cart shows „Mengenrabatt: 3 %" **and**
-  the total drops by 3%. The hint and the total must agree.
+- Add 2 units → no discount. Add a 3rd → the line shows „3 % Mengenrabatt" **and**
+  its price drops by 3%. The hint and the price must agree, and so must the purchase
+  box and the cart.
 - Subtotal on cart, checkout and confirmation must be merchandise only; shipping
   is a separate line. (Medusa's `subtotal` on an order *includes* shipping —
   use `item_subtotal`.)
@@ -299,6 +313,11 @@ Manually, against a running dev server:
 - The order page, the order lookup and the email name the same day under „Zahlbar
   bis".
 - Submitting `/kasse` without the legal checkbox must be refused.
+- Changing a quantity in the checkout must lock "Zahlungspflichtig bestellen" until
+  the new total is shown.
+- After "Ich habe überwiesen", the order page must still show the thank-you step when
+  it is reloaded.
 - The reference on the confirmation page must equal
-  `metadata->>'bank_reference'` on the order in Postgres. It is written by a
-  subscriber *after* completion, so the page refetches with `fields=+metadata`.
+  `metadata->>'bank_reference'` on the order in Postgres. Medusa never returns the
+  metadata of an order to the store, so the page derives the reference from the order
+  number, by the same definition.

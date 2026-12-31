@@ -1,6 +1,15 @@
 ---
+/**
+ * The page of one order, in steps: `pay` until the customer reports the transfer, then
+ * `thanks`, and `status` once nothing is left to pay. The order is placed before the
+ * first of them, and none of them changes it.
+ *
+ * `data-order-step` names the steps an element belongs to, `data-order` the text that
+ * goes into it.
+ */
 import OrderStatus from "../components/OrderStatus.astro";
 import PaymentDetails from "../components/PaymentDetails.astro";
+import TransferReport from "../components/TransferReport.astro";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import { ORDER_EMAIL_ENABLED } from "../lib/shop";
 ---
@@ -24,45 +33,109 @@ import { ORDER_EMAIL_ENABLED } from "../lib/shop";
 		</div>
 
 		<div data-order-view hidden>
-			<span class="eyebrow">Bestellung eingegangen</span>
-			<h1>Vielen Dank für Ihre Bestellung</h1>
-			<p class="lead">
-				Bestellnummer <strong data-order-number></strong>, hinterlegt
-				für <strong data-order-email></strong>.{" "}
-				{
-					ORDER_EMAIL_ENABLED
-						? "Eine Bestätigung mit allen Angaben zur Überweisung geht an diese Adresse."
-						: "Bitte notieren Sie sich die Angaben unten — Sie erhalten sie nicht per E-Mail."
-				}
-			</p>
+			<header data-order-step="pay">
+				<span class="eyebrow">Zahlung</span>
+				<h1>Jetzt überweisen</h1>
+				<p class="lead">
+					Ihre Bestellung <strong>Nr. <span data-order="number"></span></strong> ist
+					eingegangen, hinterlegt für <strong data-order="email"></strong>.{" "}
+					{
+						ORDER_EMAIL_ENABLED
+							? "Eine Bestätigung mit allen Angaben zur Überweisung geht an diese Adresse."
+							: "Bitte notieren Sie sich die Angaben unten — Sie erhalten sie nicht per E-Mail."
+					}
+				</p>
+			</header>
 
-			<PaymentDetails heading="h2">
-				<br />
-				Diese Angaben können Sie jederzeit
-				unter <a href="/bestellung/suchen/">Bestellung suchen</a> erneut aufrufen.
-			</PaymentDetails>
+			<header data-order-step="thanks">
+				<span class="eyebrow">Bestellung abgeschlossen</span>
+				<h1 tabindex="-1">Vielen Dank für Ihre Bestellung</h1>
+				<p class="lead">
+					Ihre Bestellung <strong>Nr. <span data-order="number"></span></strong> ist
+					eingegangen, und Ihre Überweisung ist angekündigt.{" "}
+					{
+						ORDER_EMAIL_ENABLED &&
+							"Sobald die Zahlung bei uns verbucht ist, erhalten Sie eine Bestätigung per E-Mail."
+					}
+				</p>
+			</header>
 
-			<section data-order-progress hidden>
-				<h2 class="progress-heading">Stand Ihrer Bestellung</h2>
-				<OrderStatus />
-			</section>
+			<header data-order-step="status">
+				<span class="eyebrow">Bestellung</span>
+				<h1>Stand Ihrer Bestellung</h1>
+				<p class="lead">
+					Bestellung <strong>Nr. <span data-order="number"></span></strong> vom{" "}
+					<span data-order="date"></span>
+				</p>
+			</header>
 
-			<section class="items">
-				<h2>Ihre Artikel</h2>
-				<ul data-order-lines></ul>
-				<div class="items__row"><span>Zwischensumme</span><span data-order-subtotal></span></div>
-				<div class="items__row" data-order-discount-row hidden>
-					<span>Rabatt</span><span data-order-discount></span>
+			<div class="order">
+				<div>
+					<section class="card reported" data-order-step="thanks">
+						<h2>Überweisung angekündigt</h2>
+						<dl class="facts">
+							<div><dt>Gemeldet am</dt><dd data-order="reported"></dd></div>
+							<div><dt>Betrag</dt><dd data-order="total"></dd></div>
+							<div><dt>Verwendungszweck</dt><dd data-order="reference"></dd></div>
+						</dl>
+						<p>
+							Die Bestellung bleibt offen, bis die Zahlung eingegangen ist. Danach
+							versenden wir die Ware. Den Stand sehen Sie jederzeit
+							unter <a href="/bestellung/suchen/">Bestellung suchen</a>.
+						</p>
+					</section>
+
+					{/* Folded away once the transfer is reported, but still there: the
+					    customer may have clicked too early. */}
+					<details data-order-step="pay thanks" data-order-bank>
+						<summary data-order-step="thanks">Bankverbindung noch einmal ansehen</summary>
+						<PaymentDetails>
+							<br />
+							Diese Angaben können Sie jederzeit
+							unter <a href="/bestellung/suchen/">Bestellung suchen</a> erneut aufrufen.
+						</PaymentDetails>
+					</details>
+
+					<div data-order-step="status">
+						<OrderStatus />
+					</div>
 				</div>
-				<div class="items__row"><span>Versand</span><span data-order-shipping></span></div>
-				<div class="items__row items__row--total"><span>Gesamt</span><span data-order-total></span></div>
-			</section>
 
-			<a class="btn btn--green" href="/produkte/">Weiter einkaufen</a>
+				<section class="card order__side">
+					<h2>Ihre Bestellung</h2>
+					<dl class="facts">
+						<div><dt>Bestellnummer</dt><dd data-order="number"></dd></div>
+						<div data-order-step="thanks status"><dt>Datum</dt><dd data-order="date"></dd></div>
+						<div data-order-step="thanks status"><dt>Lieferadresse</dt><dd data-order="address"></dd></div>
+						<div data-order-step="thanks status"><dt>E-Mail</dt><dd data-order="email"></dd></div>
+						<div data-order-step="thanks status"><dt>Telefon</dt><dd data-order="phone"></dd></div>
+						<div data-order-step="thanks status"><dt>Zahlungsart</dt><dd>Banküberweisung</dd></div>
+					</dl>
+
+					<ul class="lines" aria-label="Artikel" data-order-lines></ul>
+
+					<dl class="sums">
+						<div><dt>Zwischensumme</dt><dd data-order="subtotal"></dd></div>
+						<div data-order-discount-row><dt>Rabatt</dt><dd data-order="discount"></dd></div>
+						<div><dt>Versand</dt><dd data-order="shipping"></dd></div>
+						<div class="sums__total"><dt>Gesamt</dt><dd data-order="total"></dd></div>
+					</dl>
+
+					<div class="report" data-order-step="pay">
+						<TransferReport />
+					</div>
+				</section>
+
+				<p class="more" data-order-step="thanks status">
+					<a class="btn btn--green" href="/produkte/">Weiter einkaufen</a>
+					<a href="/versand-zahlung/">Versand & Zahlung</a>
+				</p>
+			</div>
 		</div>
 	</div>
 
 	<script>
+		import type { HttpTypes } from "@medusajs/types";
 		import { medusa, reportTransfer } from "../lib/medusa";
 		import { formatEur, goodsDiscount } from "../lib/pricing";
 		import {
@@ -74,179 +147,282 @@ import { ORDER_EMAIL_ENABLED } from "../lib/shop";
 			type BankDetails,
 		} from "../lib/bank";
 		import { summaryLine } from "../lib/dom";
-		import { paymentDue, showOrderStatus } from "../lib/order-status";
+		import { formatDate, paymentDue, showOrderStatus } from "../lib/order-status";
 
-		const root = document.querySelector<HTMLElement>("[data-order-root]");
-		if (root) {
-			const loading = root.querySelector<HTMLElement>("[data-order-loading]");
-			const missing = root.querySelector<HTMLElement>("[data-order-missing]");
-			const view = root.querySelector<HTMLElement>("[data-order-view]");
+		type Order = HttpTypes.StoreOrder & { transfer_reported_at?: string | null };
 
-			const orderId = new URLSearchParams(window.location.search).get("id");
+		const root = document.querySelector<HTMLElement>("[data-order-root]")!;
+		const part = <E extends HTMLElement>(selector: string) => root.querySelector<E>(selector)!;
+		const all = (selector: string) => root.querySelectorAll<HTMLElement>(selector);
 
-			const set = (selector: string, value: string) => {
-				const el = root.querySelector<HTMLElement>(selector);
-				if (el) el.textContent = value;
-			};
+		const id = new URLSearchParams(window.location.search).get("id");
+		const storageKey = `order:${id}`;
 
-			const render = (order: any) => {
-				loading?.setAttribute("hidden", "");
-				view?.removeAttribute("hidden");
+		/** The order as last shown. */
+		let shown: Order | undefined;
 
-				const currency = order.currency_code ?? "eur";
-
-				set("[data-order-number]", String(order.display_id ?? order.id));
-				set("[data-order-email]", order.email ?? "");
-				showAmountAndReference(root, {
-					total: order.total ?? 0,
-					currency,
-					reference: paymentReference(order),
-				});
-				showDeadline(root, order.created_at);
-				showTransferReport(root, order.metadata?.transfer_reported_at ?? null, () =>
-					reportTransfer(order),
-				);
-				// Right after ordering there is nothing to follow, only to pay. The
-				// status takes over once the payment has been confirmed.
-				showOrderStatus(root, order);
-				root
-					.querySelector<HTMLElement>("[data-order-progress]")
-					?.toggleAttribute("hidden", paymentDue(order));
-				set("[data-order-total]", formatEur(order.total ?? 0, currency));
-				// `subtotal` on an order includes shipping; `item_subtotal` is
-				// merchandise only, which is what "Zwischensumme" means here.
-				const subtotal = order.item_subtotal ?? order.subtotal ?? 0;
-				set("[data-order-subtotal]", formatEur(subtotal, currency));
-				set("[data-order-shipping]", formatEur(order.shipping_total ?? 0, currency));
-
-				// Without this row the column does not add up: "Zwischensumme" is
-				// merchandise before discount but "Gesamt" is charged after it, so
-				// a quantity discount made the page look like it overcharged.
-				const discount = goodsDiscount(subtotal, order.item_total ?? subtotal);
-				const discountRow = root.querySelector<HTMLElement>("[data-order-discount-row]");
-				if (discountRow) {
-					discountRow.toggleAttribute("hidden", discount <= 0);
-					set("[data-order-discount]", `− ${formatEur(discount, currency)}`);
-				}
-
-				const lines = root.querySelector<HTMLElement>("[data-order-lines]");
-				if (lines) {
-					lines.replaceChildren(
-						...(order.items ?? []).map((item: any) =>
-							summaryLine({
-								quantity: item.quantity,
-								title: item.product_title ?? item.title,
-								variantTitle: item.variant_title,
-								price: formatEur(item.total ?? 0, currency),
-							}),
-						),
-					);
-				}
-			};
-
-			const showMissing = () => {
-				loading?.setAttribute("hidden", "");
-				missing?.removeAttribute("hidden");
-			};
-
-			if (!orderId) {
-				showMissing();
-			} else {
-				// Render the stashed order first so the page is instant, then
-				// reconcile against the server. The payment reference is written by
-				// an `order.placed` subscriber *after* the cart is completed, so the
-				// stashed copy never has it — without the refetch the customer would
-				// transfer money quoting a reference we cannot match.
-				let cached: string | null = null;
-				try {
-					cached = sessionStorage.getItem(`order:${orderId}`);
-				} catch {
-					/* storage unavailable */
-				}
-
-				let rendered = false;
-				if (cached) {
-					try {
-						render(JSON.parse(cached));
-						rendered = true;
-					} catch {
-						/* fall through to the fetch */
-					}
-				}
-
-				medusa.client
-					.fetch<{ bank: BankDetails | null }>(
-						`/store/orders/${encodeURIComponent(orderId)}/bank-details`,
-					)
-					.then(({ bank }) => showBankDetails(root, bank))
-					.catch(() => showBankDetails(root, null));
-
-				// `+metadata` is required: the order endpoint omits metadata otherwise.
-				medusa.store.order
-					.retrieve(orderId, { fields: "+metadata" })
-					.then(({ order }) => {
-						render(order);
-						try {
-							sessionStorage.setItem(`order:${orderId}`, JSON.stringify(order));
-						} catch {
-							/* non-fatal */
-						}
-					})
-					.catch(() => {
-						if (!rendered) showMissing();
-					});
+		const show = (order: Order) => {
+			shown = order;
+			try {
+				sessionStorage.setItem(storageKey, JSON.stringify(order));
+			} catch {
+				/* non-fatal */
 			}
-		}
+
+			const reportedAt = order.transfer_reported_at ?? null;
+			const step = !paymentDue(order) ? "status" : reportedAt ? "thanks" : "pay";
+			for (const element of all("[data-order-step]")) {
+				element.hidden = !element.dataset.orderStep!.split(" ").includes(step);
+			}
+			part<HTMLDetailsElement>("[data-order-bank]").open = step === "pay";
+
+			const currency = order.currency_code;
+			const reference = paymentReference(order);
+			// `subtotal` on an order includes shipping; `item_subtotal` is merchandise
+			// only, which is what "Zwischensumme" means here.
+			const subtotal = order.item_subtotal ?? 0;
+			const discount = goodsDiscount(subtotal, order.item_total ?? subtotal);
+			const address = order.shipping_address;
+
+			const texts = {
+				number: String(order.display_id),
+				date: formatDate(order.created_at),
+				reported: reportedAt ? formatDate(reportedAt) : "",
+				reference: reference ?? "—",
+				email: order.email ?? "",
+				phone: address?.phone ?? "",
+				address: [
+					address?.company,
+					[address?.first_name, address?.last_name].filter(Boolean).join(" "),
+					address?.address_1,
+					address?.address_2,
+					[address?.postal_code, address?.city].filter(Boolean).join(" "),
+				]
+					.filter(Boolean)
+					.join("\n"),
+				subtotal: formatEur(subtotal, currency),
+				discount: `− ${formatEur(discount, currency)}`,
+				shipping: order.shipping_total ? formatEur(order.shipping_total, currency) : "Kostenlos",
+				total: formatEur(order.total, currency),
+			};
+			for (const [name, text] of Object.entries(texts)) {
+				for (const element of all(`[data-order="${name}"]`)) element.textContent = text;
+			}
+			// Without this row the column would not add up.
+			part("[data-order-discount-row]").hidden = discount <= 0;
+			part("[data-order-lines]").replaceChildren(
+				...(order.items ?? []).map((item) =>
+					summaryLine({
+						quantity: item.quantity,
+						title: item.product_title ?? item.title,
+						variantTitle: item.variant_title,
+						price: formatEur(item.total ?? 0, currency),
+					}),
+				),
+			);
+
+			showAmountAndReference(root, { total: order.total, currency, reference });
+			showDeadline(root, order.created_at);
+			showOrderStatus(root, order);
+			showTransferReport(root, reportedAt, async () => {
+				const transfer_reported_at = await reportTransfer(order);
+				show({ ...order, transfer_reported_at });
+				window.scrollTo(0, 0);
+				part('[data-order-step="thanks"] h1').focus({ preventScroll: true });
+				return transfer_reported_at;
+			});
+
+			part("[data-order-loading]").hidden = true;
+			part("[data-order-view]").hidden = false;
+		};
+
+		const showMissing = () => {
+			part("[data-order-loading]").hidden = true;
+			part("[data-order-missing]").hidden = false;
+		};
+
+		const load = (orderId: string) => {
+			// The copy from the checkout, or from before a reload, so that the page is
+			// there at once. Then what the server knows, such as a payment.
+			try {
+				const kept = sessionStorage.getItem(storageKey);
+				if (kept) show(JSON.parse(kept));
+			} catch {
+				/* storage unavailable */
+			}
+
+			const payment = medusa.client
+				.fetch<{ bank: BankDetails | null; transfer_reported_at?: string | null }>(
+					`/store/orders/${encodeURIComponent(orderId)}/bank-details`,
+				)
+				.catch(() => ({ bank: null, transfer_reported_at: null }));
+			payment.then(({ bank }) => showBankDetails(root, bank));
+
+			Promise.all([medusa.store.order.retrieve(orderId), payment])
+				.then(([{ order }, { transfer_reported_at }]) =>
+					show({
+						...order,
+						// The customer may have reported it since this was asked.
+						transfer_reported_at: transfer_reported_at ?? shown?.transfer_reported_at,
+					}),
+				)
+				.catch(() => {
+					if (!shown) showMissing();
+				});
+		};
+
+		if (id) load(id);
+		else showMissing();
 	</script>
 
 	<style>
-		.lead {
-			color: var(--c-muted);
-			margin: 0.25rem 0 2rem;
+		h1 {
+			margin-bottom: 0.6rem;
 		}
-		.items {
+		h1:focus {
+			outline: none;
+		}
+		.lead {
+			max-width: 75ch;
+			color: var(--c-muted);
+			margin: 0 0 1.75rem;
+		}
+
+		.order {
+			display: grid;
+			grid-template-columns: minmax(0, 1fr) minmax(0, 24rem);
+			grid-template-rows: auto 1fr;
+			gap: 1.5rem;
+			align-items: start;
+		}
+		.order__side {
+			grid-area: 1 / 2 / span 2;
+		}
+		.card {
 			border: 1px solid var(--c-border);
 			border-radius: var(--radius);
-			padding: 1.4rem 1.5rem;
-			margin-bottom: 1.5rem;
+			padding: 1.25rem 1.4rem;
+			background: var(--c-white);
 		}
-		.items h2,
-		.progress-heading {
-			font-size: 1rem;
-			margin: 0 0 1rem;
+		.card h2 {
+			font-size: 1.1rem;
+			margin: 0 0 0.8rem;
 		}
-		.items ul {
+		.reported {
+			--label: 9rem;
+			margin-bottom: 1.25rem;
+			background: var(--c-mint);
+		}
+		.reported p {
+			margin: 1rem 0 0;
+			font-size: 0.92rem;
+		}
+
+		.facts,
+		.sums {
+			margin: 0;
+			font-size: 0.92rem;
+		}
+		.facts div {
+			display: grid;
+			grid-template-columns: var(--label, 7rem) minmax(0, 1fr);
+			gap: 0.75rem;
+			padding: 0.25rem 0;
+		}
+		/* Such as a phone number, which not everyone gives. */
+		.facts div:has(dd:empty) {
+			display: none;
+		}
+		.facts dt {
+			color: var(--c-muted);
+		}
+		.facts dd {
+			margin: 0;
+			font-weight: 600;
+			white-space: pre-line;
+			overflow-wrap: anywhere;
+		}
+
+		.lines {
 			list-style: none;
-			margin: 0 0 1rem;
-			padding: 0 0 1rem;
-			border-bottom: 1px solid var(--c-border);
-			font-size: 0.9rem;
+			margin: 1rem 0;
+			padding: 0.8rem 0;
+			border-block: 1px solid var(--c-border);
+			font-size: 0.92rem;
 		}
 		/* The script builds these rows, and Astro's scoped styles only reach
 		   elements that are in the template. */
-		.items :global(li) {
+		.lines :global(li) {
 			display: flex;
 			justify-content: space-between;
 			gap: 1rem;
-			padding: 0.3rem 0;
+			padding: 0.25rem 0;
+			font-weight: 600;
 		}
-		.items :global(em) {
+		.lines :global(li > :last-child) {
+			white-space: nowrap;
+		}
+		.lines :global(em) {
 			color: var(--c-muted);
 			font-style: normal;
+			font-weight: 400;
 		}
-		.items__row {
+		.sums div {
 			display: flex;
 			justify-content: space-between;
-			font-size: 0.9rem;
-			padding: 0.25rem 0;
+			gap: 1rem;
+			padding: 0.2rem 0;
 		}
-		.items__row--total {
+		.sums dd {
+			margin: 0;
+			font-weight: 600;
+		}
+		.sums .sums__total {
+			align-items: baseline;
+			margin-top: 0.6rem;
+			padding-top: 0.8rem;
 			border-top: 1px solid var(--c-border);
-			margin-top: 0.5rem;
-			padding-top: 0.7rem;
-			font-weight: 800;
-			font-size: 1.05rem;
+			font-weight: 700;
+		}
+		.sums__total dd {
 			color: var(--c-navy);
+			font-size: 1.4rem;
+			font-weight: 800;
+		}
+		.report :global([data-report-button]) {
+			width: 100%;
+			justify-content: center;
+			padding-block: 0.95rem;
+		}
+
+		summary {
+			margin-bottom: 1rem;
+			color: var(--c-green-dark);
+			font-size: 0.92rem;
+			font-weight: 600;
+			cursor: pointer;
+		}
+		summary:focus-visible {
+			outline: 2px solid var(--c-green);
+			outline-offset: 2px;
+		}
+
+		.more {
+			display: flex;
+			flex-wrap: wrap;
+			align-items: center;
+			gap: 1rem 1.5rem;
+			margin: 0;
+			font-size: 0.92rem;
+		}
+
+		@media (max-width: 900px) {
+			.order {
+				display: block;
+			}
+			.more {
+				margin-top: 1.5rem;
+			}
 		}
 	</style>
 </BaseLayout>
