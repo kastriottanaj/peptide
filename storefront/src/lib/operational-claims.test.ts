@@ -257,7 +257,31 @@ test("the homepage promises no delivery time", { skip }, () => {
 	const home = publicText("index.html");
 
 	assert.doesNotMatch(home, /Werktag/i);
-	assert.match(home, /Liefergebiete, Versandkosten und Zahlungsweise im Überblick/);
+	assert.match(home, /Liefergebiet, Versandkosten und Zahlungsweise im Überblick/);
+});
+
+test("no page offers delivery outside Germany", { skip }, () => {
+	// Only Germany since 2026-12-31, by owner decision.
+	const abroad = /(übrige|restliche|ganz)[nrs]?\s+Europa|innerhalb\s+Europas|(europa|welt|EU-)weit/i;
+	assert.deepEqual(
+		builtFiles().filter((file) => abroad.test(publicText(file))),
+		[],
+	);
+});
+
+test("the checkout offers the one country the pages name", { skip }, (t) => {
+	const checkout = readFileSync(join(DIST, "kasse/index.html"), "utf8");
+	const select = /<select[^>]*name="country_code"[\s\S]*?<\/select>/.exec(checkout)?.[0];
+	if (!select) {
+		t.skip("ordering is closed in this build");
+		return;
+	}
+
+	assert.deepEqual(
+		[...select.matchAll(/<option value="([^"]*)"/g)].map(([, code]) => code),
+		["de"],
+		"run the backend's set-delivery-countries.ts and build again",
+	);
 });
 
 test("an open shop says nowhere that it is closed", { skip }, (t) => {

@@ -12,6 +12,9 @@ import {
  *
  *   10 EUR inside Germany, 20 EUR elsewhere, free from 100 EUR merchandise.
  *
+ * The shop delivers to Germany only for now, so no customer can reach the second
+ * rate: see `set-delivery-countries.ts`.
+ *
  * Without this the Medusa starter's flat 10 EUR applies everywhere, so the
  * cart's „Versandkostenfrei ✓" hint promises something the order does not
  * honour — the customer is quoted one price and charged another.

@@ -12,7 +12,7 @@
 // does not resolve extensionless specifiers. Same reason as in `links.ts`.
 import { referenceForDisplayId } from "./bank-reference.ts";
 import { formatDate } from "./order-status.ts";
-import { asShown, formatEur } from "./pricing.ts";
+import { asShown, formatEur, PAYMENT_TERM_DAYS } from "./pricing.ts";
 
 /** What the backend sends with an order. See `lib/order-email/config.ts` there. */
 export interface BankDetails {
@@ -90,6 +90,21 @@ export function showAmountAndReference(
 
 	const missing = root.querySelector<HTMLElement>("[data-reference-missing]");
 	if (missing) missing.hidden = reference !== null;
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/**
+ * Fill in until when to pay.
+ *
+ * Left out once that day is over: the order can still be paid until the shop
+ * cancels it, and a date in the past would read as if it could not.
+ */
+export function showDeadline(root: ParentNode, orderedAt: string | Date): void {
+	const deadline = new Date(new Date(orderedAt).getTime() + PAYMENT_TERM_DAYS * DAY_MS);
+	const field = root.querySelector<HTMLElement>('[data-pay="deadline"]')!;
+	field.textContent = formatDate(deadline);
+	field.closest("div")!.hidden = Date.now() > deadline.getTime() + DAY_MS;
 }
 
 /**

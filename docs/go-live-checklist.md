@@ -220,7 +220,10 @@ lawyer, and this product category (research chemicals) carries specific risk.
       line was published on 2026-08-15 and removed the same day with the
       consumer Widerrufsbelehrung. Art. 246a EGBGB governs consumer contracts;
       returns are now discretionary and settled case by case after approval.
-- [ ] Check export restrictions per destination country
+- [x] ~~Payment term and delivery area in the AGB~~ — 2026-12-31: 7 days from the
+      order confirmation, delivery to Germany only.
+- [x] ~~Check export restrictions per destination country~~ — not needed while the
+      shop delivers to Germany only. Check them before adding a country.
 
 ## 5. Product data
 
@@ -301,9 +304,9 @@ prompt to pay at all, and no record for their own accounts.
 
 These can be done at any time:
 
-- [x] ~~Shipping rules~~ — done 2026-07-26. €10 Germany, €20 rest of Europe,
-      free from €100 merchandise after discount, verified across seven cart
-      scenarios including the €99.80 boundary.
+- [x] ~~Shipping rules~~ — done 2026-07-26. €10, free from €100 merchandise after
+      discount, verified across seven cart scenarios including the €99.80 boundary.
+      Delivery to Germany only since 2026-12-31.
 - [x] ~~Consent banner and analytics~~ — built 2026-07-29. Google Analytics 4
       behind an explicit statistics consent dialog, with the matching
       Datenschutz section. See [analytics.md](analytics.md). What is left is

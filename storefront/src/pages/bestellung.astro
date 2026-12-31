@@ -69,6 +69,7 @@ import { ORDER_EMAIL_ENABLED } from "../lib/shop";
 			paymentReference,
 			showAmountAndReference,
 			showBankDetails,
+			showDeadline,
 			showTransferReport,
 			type BankDetails,
 		} from "../lib/bank";
@@ -101,6 +102,7 @@ import { ORDER_EMAIL_ENABLED } from "../lib/shop";
 					currency,
 					reference: paymentReference(order),
 				});
+				showDeadline(root, order.created_at);
 				showTransferReport(root, order.metadata?.transfer_reported_at ?? null, () =>
 					reportTransfer(order),
 				);

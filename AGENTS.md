@@ -111,6 +111,9 @@ consumed by an Astro page), gate both.
   admin, and do not promise a purity in any other text meanwhile.
 - **The prices are confirmed** (2026-12-31, by the owner). Change one only on the
   owner's word.
+- **Delivery is to Germany only, and the payment term is 7 days** (2026-12-31, by the
+  owner). Change either only on the owner's word. `src/scripts/set-delivery-countries.ts`
+  names the pages that state the country; `PAYMENT_TERM_DAYS` exists once in each app.
 - **Stock**: the first count goes in with `src/scripts/set-stock.ts`, which overwrites
   every amount. Later changes belong in the admin. See "Stock" in `docs/deploy.md`,
   and never commit the amounts.

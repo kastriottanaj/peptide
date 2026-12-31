@@ -5,7 +5,8 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { asShown, formatEur, goodsDiscount } from "./pricing.ts";
+import { readFileSync } from "node:fs";
+import { asShown, formatEur, goodsDiscount, PAYMENT_TERM_DAYS } from "./pricing.ts";
 
 test("an amount is rounded the way it is shown", () => {
 	// 5 × 29,90 € with 7 % off. toFixed() makes 139.03 of it.
@@ -17,4 +18,12 @@ test("an amount is rounded the way it is shown", () => {
 test("the discount is the difference between the two amounts shown", () => {
 	assert.equal(formatEur(goodsDiscount(149.5, 139.035)), formatEur(10.46));
 	assert.equal(goodsDiscount(109.9, 109.9), 0, "waived shipping is not a discount on the goods");
+});
+
+test("the confirmation email gives as long to pay as the pages do", () => {
+	const email = readFileSync(
+		new URL("../../../backend/apps/backend/src/lib/order-email/render.ts", import.meta.url),
+		"utf8",
+	);
+	assert.match(email, new RegExp(`PAYMENT_TERM_DAYS = ${PAYMENT_TERM_DAYS}\\b`));
 });

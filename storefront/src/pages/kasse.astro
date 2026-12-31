@@ -2,6 +2,7 @@
 import BaseLayout from "../layouts/BaseLayout.astro";
 import OrdersClosedNotice from "../components/OrdersClosedNotice.astro";
 import { listDeliveryCountries } from "../lib/medusa";
+import { PAYMENT_TERM_DAYS } from "../lib/pricing";
 import { ORDERS_ENABLED } from "../lib/shop";
 
 /**
@@ -18,6 +19,7 @@ import { ORDERS_ENABLED } from "../lib/shop";
  * below is already wrapped in `if (form)`, so it becomes inert on its own.
  */
 const countries = ORDERS_ENABLED ? await listDeliveryCountries() : [];
+const onlyCountry = countries.length === 1 ? countries[0].label : null;
 ---
 
 <BaseLayout title="Kasse" description="Bestellung abschließen.">
@@ -82,10 +84,19 @@ const countries = ORDERS_ENABLED ? await listDeliveryCountries() : [];
 				</div>
 				<label>
 					Land *
-					<select name="country_code" required>
+					<select
+						name="country_code"
+						required
+						aria-describedby={onlyCountry && "country-hint"}
+					>
 						{countries.map((c) => <option value={c.code}>{c.label}</option>)}
 					</select>
 				</label>
+				{onlyCountry && (
+					<p class="hint" id="country-hint">
+						Wir liefern derzeit nur nach {onlyCountry}.
+					</p>
+				)}
 			</section>
 
 			<section class="card">
@@ -106,7 +117,9 @@ const countries = ORDERS_ENABLED ? await listDeliveryCountries() : [];
 				<h2>Zahlung per Banküberweisung</h2>
 				<p class="muted">
 					Nach dem Absenden erhalten Sie Bestellnummer, IBAN, Empfänger, Betrag
-					und Verwendungszweck. Die Ware wird nach Zahlungseingang versandt.
+					und Verwendungszweck. Bitte überweisen Sie dann innerhalb
+					von {PAYMENT_TERM_DAYS} Tagen. Die Ware wird nach Zahlungseingang
+					versandt.
 				</p>
 			</section>
 
@@ -567,6 +580,11 @@ const countries = ORDERS_ENABLED ? await listDeliveryCountries() : [];
 			font-size: 0.95rem;
 			color: var(--c-ink);
 			background: var(--c-white);
+		}
+		/* Safari on a Mac ignores the padding and the min-height of a select, which
+		   left the country field about half as high as the fields around it. */
+		select {
+			height: 2.5rem;
 		}
 		input:focus-visible,
 		select:focus-visible {

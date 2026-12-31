@@ -59,6 +59,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 		import {
 			showAmountAndReference,
 			showBankDetails,
+			showDeadline,
 			showTransferReport,
 			type BankDetails,
 		} from "../../lib/bank";
@@ -136,6 +137,7 @@ import BaseLayout from "../../layouts/BaseLayout.astro";
 					currency,
 					reference: order.bank_reference ?? referenceForDisplayId(order.display_id),
 				});
+				showDeadline(result, order.created_at);
 				showTransferReport(result, order.transfer_reported_at, () =>
 					reportTransfer(order),
 				);

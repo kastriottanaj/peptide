@@ -180,6 +180,7 @@ pieces are plain `<script>` islands.
 | `src/lib/order-email/` | The texts, the settings and the sending of all of them |
 | `src/scripts/seed-commerce-rules.ts` | Creates the quantity-discount promotions |
 | `src/scripts/seed-shipping.ts` | Shipping zones, rates and the free-shipping promotion |
+| `src/scripts/set-delivery-countries.ts` | The countries the shop delivers to |
 | `src/scripts/set-stock.ts` | Enters the first stock count |
 
 Order completion runs: save address → attach shipping method → open a payment
@@ -221,13 +222,25 @@ It is derived bijectively from the order's `display_id`, so two orders can never
 collide, and consecutive orders produce unrelated-looking codes rather than
 advertising order volume.
 
-**Shipping** — €10 within Germany, €20 elsewhere in Europe, free from €100
-merchandise value **after** discount.
+**Payment term** — 7 days from the order (2026-12-31, owner decision). The order
+page, the order lookup and the confirmation email show the last day as a date,
+always in German time. The two pages stop showing it once it has passed.
+`PAYMENT_TERM_DAYS` exists in the storefront (`lib/pricing.ts`) and in the backend
+(`lib/order-email/render.ts`), and a test compares the two. Nothing cancels an
+unpaid order by itself: that is done in the admin.
 
-Two service zones carry the rates; the free-shipping threshold is a separate
-automatic promotion (`VERSANDFREI100`) targeting shipping methods, because
-free-over-threshold cannot be expressed as a shipping-option price. Configure
-with:
+**Delivery** — to Germany only for now (2026-12-31, owner decision). The countries
+of the Medusa region decide it: the checkout lists them, and Medusa refuses an
+address in any other. `set-delivery-countries.ts` sets them and names the pages that
+say the same in fixed text. How to run it is in
+[deploy.md](deploy.md#delivery-countries).
+
+**Shipping** — €10, free from €100 merchandise value **after** discount.
+
+The free-shipping threshold is a separate automatic promotion (`VERSANDFREI100`)
+targeting shipping methods, because free-over-threshold cannot be expressed as a
+shipping-option price. A second zone with €20 for the rest of Europe exists, and no
+customer can reach it while the shop delivers to Germany only. Configure with:
 
 ```bash
 cd backend/apps/backend
@@ -278,9 +291,13 @@ Manually, against a running dev server:
 - Subtotal on cart, checkout and confirmation must be merchandise only; shipping
   is a separate line. (Medusa's `subtotal` on an order *includes* shipping —
   use `item_subtotal`.)
-- A German cart is quoted €10 and a French one €20. A cart whose merchandise
-  after discount is €99.80 is still charged shipping; at €100 it goes free. Test
-  that boundary specifically — it is the one that hides a mistake.
+- A cart is quoted €10. A cart whose merchandise after discount is €99.80 is still
+  charged shipping; at €100 it goes free. Test that boundary specifically — it is
+  the one that hides a mistake.
+- The checkout offers Germany only, and Medusa answers an address in another
+  country with 400.
+- The order page, the order lookup and the email name the same day under „Zahlbar
+  bis".
 - Submitting `/kasse` without the legal checkbox must be refused.
 - The reference on the confirmation page must equal
   `metadata->>'bank_reference'` on the order in Postgres. It is written by a

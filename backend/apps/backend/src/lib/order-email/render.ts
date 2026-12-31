@@ -9,8 +9,8 @@
  *
  * The confirmation is the only written record of a bank-transfer order, so it
  * must carry everything needed to pay: what was bought, what it costs, where the
- * money goes and which reference matches it to the order. The other two report
- * one thing that has happened: the money arrived, or a parcel was sent.
+ * money goes, until when, and which reference matches it to the order. The other
+ * two report one thing that has happened: the money arrived, or a parcel was sent.
  *
  * None may carry anything else. No delivery estimate, no dispatch time, no
  * response time, no "we will be in touch" — the same rule
@@ -33,8 +33,12 @@ export type OrderLine = {
   total: number
 }
 
+/** Days a customer has to pay. The same as in the storefront's `lib/pricing.ts`. */
+const PAYMENT_TERM_DAYS = 7
+
 export type OrderEmailInput = {
   displayId: number
+  orderedAt: Date
   /** Derived from `display_id`, never read from stored metadata. */
   reference: string
   currencyCode: string
@@ -85,6 +89,15 @@ function goodsDiscount(subtotal: number, afterDiscount: number): number {
   return Number(CENTS.format(subtotal)) - Number(CENTS.format(afterDiscount))
 }
 
+/** `7. Januar 2027`, the date the order pages show as well. */
+function paymentDeadline(orderedAt: Date): string {
+  const day = 24 * 60 * 60 * 1000
+  return new Intl.DateTimeFormat("de-DE", {
+    dateStyle: "long",
+    timeZone: "Europe/Berlin",
+  }).format(new Date(orderedAt.getTime() + PAYMENT_TERM_DAYS * day))
+}
+
 function line(label: string, value: string): string {
   return `${label}: ${value}`
 }
@@ -130,6 +143,7 @@ export function renderOrderEmail(input: OrderEmailInput): RenderedEmail {
     line("BIC", input.bank.bic),
     line("Bank", input.bank.bankName),
     line("Betrag", money(input.total)),
+    line("Zahlbar bis", paymentDeadline(input.orderedAt)),
     line("Verwendungszweck", input.reference),
     "",
     "Bitte geben Sie den Verwendungszweck exakt so an. Daran ordnen wir Ihre",

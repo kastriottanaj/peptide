@@ -60,6 +60,7 @@ export default async function orderConfirmationEmailHandler({
     select: [
       "id",
       "display_id",
+      "created_at",
       "email",
       "currency_code",
       "metadata",
@@ -96,6 +97,7 @@ export default async function orderConfirmationEmailHandler({
 
   const message = renderOrderEmail({
     displayId: order.display_id,
+    orderedAt: new Date(order.created_at),
     reference,
     currencyCode: order.currency_code ?? "eur",
     lines: (order.items ?? []).map((item) => ({

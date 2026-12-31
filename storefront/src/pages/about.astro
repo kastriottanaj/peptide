@@ -21,8 +21,8 @@ import { ORDERS_ENABLED } from "../lib/shop";
 import { CONTACT } from "../lib/company";
 import {
 	FREE_SHIPPING_THRESHOLD_EUR,
+	PAYMENT_TERM_DAYS,
 	SHIPPING_FEE_EUR,
-	SHIPPING_FEE_OUTSIDE_GERMANY_EUR,
 	formatEur,
 } from "../lib/pricing";
 
@@ -79,11 +79,11 @@ const steps = [
 	},
 	{
 		title: "3. Zahlung",
-		body: "Nach dem Absenden der Bestellung erhalten Sie unsere Bankverbindung, den Betrag und einen Verwendungszweck im Format PE-XXXXXX. Diesen Verwendungszweck geben Sie bei der Überweisung an, damit die Zahlung Ihrer Bestellung zugeordnet werden kann.",
+		body: `Nach dem Absenden der Bestellung erhalten Sie unsere Bankverbindung, den Betrag und einen Verwendungszweck im Format PE-XXXXXX. Diesen Verwendungszweck geben Sie bei der Überweisung an, damit die Zahlung Ihrer Bestellung zugeordnet werden kann. Für die Überweisung haben Sie ${PAYMENT_TERM_DAYS} Tage Zeit.`,
 	},
 	{
 		title: "4. Versand",
-		body: `Versendet wird nach vollständigem Zahlungseingang, neutral verpackt. Der Versand kostet innerhalb Deutschlands ${formatEur(SHIPPING_FEE_EUR)} und in das übrige Europa ${formatEur(SHIPPING_FEE_OUTSIDE_GERMANY_EUR)}; ab ${formatEur(FREE_SHIPPING_THRESHOLD_EUR)} Warenwert nach Rabatt entfällt er.`,
+		body: `Versendet wird nach vollständigem Zahlungseingang, neutral verpackt. Der Versand kostet ${formatEur(SHIPPING_FEE_EUR)}; ab ${formatEur(FREE_SHIPPING_THRESHOLD_EUR)} Warenwert nach Rabatt entfällt er.`,
 	},
 	{
 		title: "5. Rückfragen",
@@ -160,8 +160,7 @@ const jsonLd = [
 			<p class="hero__lead">
 				Peptide Einkaufen ist ein deutschsprachiger Onlineshop für
 				Forschungspeptide. Angeboten werden lyophilisierte Peptide in
-				definierten Packgrößen, mit Lieferung nach Deutschland und in das
-				übrige Europa —
+				definierten Packgrößen, mit Lieferung innerhalb Deutschlands —{" "}
 				<strong>ausschließlich für Forschungs-, Analyse- und Laborzwecke</strong>.
 			</p>
 			<p class="hero__note">
@@ -189,7 +188,7 @@ const jsonLd = [
 			</p>
 			<p>
 				Die Vertragssprache ist Deutsch, abgerechnet wird in Euro. Geliefert
-				wird nach Deutschland und in das übrige Europa.
+				wird derzeit nur nach Deutschland.
 			</p>
 
 			{/* `ORDERS_ENABLED` establishes exactly one thing: whether the shop

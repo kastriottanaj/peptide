@@ -680,6 +680,21 @@ with the one in the file.
 - **An order from before the first count** has no goods assigned. It can be sent after
   "Allocate items" in the order.
 
+### Delivery countries
+
+The shop delivers to the countries listed in `set-delivery-countries.ts`, Germany only
+for now. After changing the list, change the pages the script names, deploy, and run:
+
+```bash
+systemd-run --pipe --wait --collect --uid=medusa \
+  -p WorkingDirectory=/srv/peptides/current -p EnvironmentFile=/srv/peptides/.env \
+  -E NODE_ENV=production -E HOME=/var/lib/medusa \
+  /usr/bin/node node_modules/.bin/medusa exec ./src/scripts/set-delivery-countries.js
+```
+
+Then deploy once more, because the checkout reads the countries at build time. Do not
+change them in the admin: the pages would go on naming the old ones.
+
 ### Apply the seven-category catalog expansion
 
 This is an explicit Medusa data operation, not a migration and not an automatic

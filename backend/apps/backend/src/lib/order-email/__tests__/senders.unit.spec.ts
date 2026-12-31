@@ -84,6 +84,7 @@ beforeEach(() => {
   order = {
     id: "order_1",
     display_id: 7,
+    created_at: "2026-12-31T09:00:00.000Z",
     email: CUSTOMER,
     currency_code: "eur",
     metadata: { bank_reference: "PE-STORED" },
