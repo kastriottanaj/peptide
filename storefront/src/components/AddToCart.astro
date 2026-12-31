@@ -66,7 +66,8 @@ const anyAvailable = firstAvailableIndex !== -1;
 	 */
 	ORDERS_ENABLED && (
 		<div class="atc" data-add-to-cart>
-			{options.length > 1 && (
+			{/* Also for a single size: this list is where the page shows the price. */}
+			{options.length > 0 && (
 				<div class="atc__sizes" role="radiogroup" aria-label="Packgröße wählen">
 					{options.map((option, index) => (
 						<label
@@ -87,9 +88,6 @@ const anyAvailable = firstAvailableIndex !== -1;
 						</label>
 					))}
 				</div>
-			)}
-			{options.length === 1 && options[0].available && (
-				<input type="hidden" name="variant" value={options[0].id} checked />
 			)}
 			{!anyAvailable && (
 				<p class="atc__sold-out">
