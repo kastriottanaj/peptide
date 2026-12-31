@@ -84,6 +84,6 @@ test("built route has exact metadata, indexability, schema, and discovery", { sk
 	assert.equal((sitemap.match(/\/stack-builder\//g) ?? []).length, 1);
 	assert.equal((llms.match(/\/stack-builder\//g) ?? []).length, 1);
 	const stacks = builtFile("kategorie/peptid-stacks/index.html");
-	assert.match(stacks, /<meta name="robots" content="noindex, follow"/);
+	assert.doesNotMatch(stacks, /<meta name="robots"/);
 	assert.match(stacks, /Stack-Builder/);
 });
