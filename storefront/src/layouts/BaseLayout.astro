@@ -147,7 +147,7 @@ const {
 					<h3>Shop</h3>
 					<a href="/produkte/">Alle Peptide</a>
 					<a href="/kategorie/stoffwechsel-forschung/">Stoffwechsel-Forschung</a>
-					<a href="/kategorie/regenerationsforschung/">Regenerationsforschung</a>
+					<a href="/kategorie/regenerationsforschung/">Regenerations&shy;forschung</a>
 					<a href="/kategorie/neuropeptid-forschung/">Neuropeptid-Forschung</a>
 				</div>
 				<div class="footer__col">
@@ -730,6 +730,7 @@ const {
 				font-size: 0.875rem;
 				color: var(--c-on-navy-500);
 				padding: 0.25rem 0;
+				hyphens: none;
 			}
 			.footer__col button {
 				background: none;
@@ -769,17 +770,18 @@ const {
 			}
 
 			@media (max-width: 720px) {
+				/* Without `minmax` a column cannot shrink below its longest word, so
+				   "Regenerationsforschung" widened the footer past the viewport and
+				   scrolled every page sideways on a phone. */
 				.footer__inner {
-					grid-template-columns: 1fr 1fr;
+					grid-template-columns: repeat(2, minmax(0, 1fr));
 				}
-				/* Without these a grid item cannot shrink below its longest word,
-				   so "Regenerationsforschung" widened the footer past the viewport
-				   and scrolled every page sideways on a phone. */
-				.footer__col {
-					min-width: 0;
+				.footer__brand {
+					grid-column: 1 / -1;
 				}
 				.footer__col a,
 				.footer__col button {
+					hyphens: manual;
 					overflow-wrap: break-word;
 				}
 			}
