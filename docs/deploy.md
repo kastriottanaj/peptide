@@ -333,6 +333,10 @@ is wanted:
 LINK_CHANGES=all bash /srv/peptides/repo/deploy/deploy.sh <commit-sha>
 ```
 
+The update from Medusa 2.18 to 2.25 has one: it lets
+`product_variant_inventory_item.required_quantity` hold fractions. Your own
+database needs the same step once, with "yes" to that question.
+
 ### `E429 Too Many Requests` at "Assembling release"
 
 ```
@@ -501,6 +505,11 @@ older SHA. Dump before any deploy that migrates:
 ```bash
 systemctl start peptides-backup
 ```
+
+**Going back to Medusa 2.18 needs no restore.** Medusa's notes for 2.23 rule it
+out because of the scheduled jobs in Redis. Tried on a copy on 2026-12-31, with
+the migrated database and the queues that 2.25 had written: orders, mails and the
+mailbox job ran as before. Only the order export fails, as it always did in 2.18.
 
 ## Backups
 
