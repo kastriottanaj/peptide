@@ -578,13 +578,29 @@ No email comes when the server is off, or when the mailbox itself is the problem
 
 ## Outage alarm
 
-The private GitHub repository `shop-alarm` looks at the shop from outside every 20
-minutes: the start page and `api.<domain>/health`. After three failed tries it
-opens an issue there, which GitHub emails to the owner. While the problem lasts it
-sends one reminder a day, and it closes the issue when the shop is back.
+Two alarms look at the shop from outside. Both watch the start page and
+`api.<domain>/health`.
 
-A deploy is too short to set it off. Switch it off for longer work on the server,
-and on again afterwards:
+**UptimeRobot** is the main one: a free account of the owner with two monitors,
+checked every 5 minutes. It alerts the owner by email, and on the phone if the app
+is installed. Three things to know:
+
+- The account is switched off after 6 months without a login. A warning email comes
+  first.
+- The free plan does not look at the certificate.
+- Pause both monitors in the account for longer work on the server. A deploy is too
+  short to set them off.
+
+Caddy keeps no visitor log. To see whether the visits arrive, listen for a few
+minutes for connections from the
+[addresses UptimeRobot publishes](https://cdn.uptimerobot.com/api/IPv4.txt) only.
+
+**The private GitHub repository `shop-alarm`** is the second one, and it does look at
+the certificate. Its timetable says every 20 minutes, but GitHub often starts it
+hours late or not at all, so do not rely on it alone. After three failed tries it
+opens an issue there, which GitHub emails to the owner. While the problem lasts it
+sends one reminder a day, and it closes the issue when the shop is back. Switch it
+off and on again with:
 
 ```bash
 gh workflow disable alarm.yml -R kastriottanaj/shop-alarm
@@ -592,9 +608,9 @@ gh workflow enable alarm.yml -R kastriottanaj/shop-alarm
 ```
 
 It recognises the start page by its canonical link. When the domain, that link or
-`/health` changes, change `.github/workflows/alarm.yml` there too. It has its own
-private repository because GitHub stops schedules in public ones after 60 days
-without a commit.
+`/health` changes, change `.github/workflows/alarm.yml` there and the monitors at
+UptimeRobot too. It has its own private repository because GitHub stops schedules in
+public ones after 60 days without a commit.
 
 ## Updating Node and Caddy
 
