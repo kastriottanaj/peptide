@@ -205,14 +205,23 @@ const jsonLd = [
 		<section class="section" id="bestellungen">
 			<h2>Bestellungen und Zahlungen</h2>
 			{/* The shared copy from `lib/shop.ts`, rendered on the same condition as
-			    on the product, cart and checkout pages. The paragraph after it holds
-			    in both states. */}
+			    on the product, cart and checkout pages. */}
 			{!ORDERS_ENABLED && <OrdersClosedNotice contact={false} />}
-			<p>
-				Der Bestellvorgang ist derzeit nicht verfügbar; solange das so ist,
-				sollte keine Zahlung angewiesen werden. Bankdaten stehen auf dieser
-				Seite nicht.
-			</p>
+			{
+				ORDERS_ENABLED ? (
+					<p>
+						Überweisen Sie bitte erst, wenn Ihre Bestellung bestätigt ist.
+						Betrag, Bankdaten und Verwendungszweck stehen auf der
+						Bestätigungsseite, nicht auf dieser Seite.
+					</p>
+				) : (
+					<p>
+						Der Bestellvorgang ist derzeit nicht verfügbar; solange das so ist,
+						sollte keine Zahlung angewiesen werden. Bankdaten stehen auf dieser
+						Seite nicht.
+					</p>
+				)
+			}
 			<p>
 				Angaben zu einer bereits aufgegebenen Bestellung lassen sich über die{" "}
 				<a href="/bestellung/suchen/">Bestellungssuche</a> abrufen.

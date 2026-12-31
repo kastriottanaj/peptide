@@ -3,6 +3,7 @@ import { Picture } from "astro:assets";
 import BaseLayout from "../layouts/BaseLayout.astro";
 import heroImage from "../assets/homepage-scientific-hero.png";
 import { ORGANIZATION_ID, SITE_NAME, SITE_URL } from "../lib/site";
+import { ORDERS_CLOSED_TEXT, ORDERS_ENABLED } from "../lib/shop";
 import { categoryPath, productPath } from "../lib/links";
 import { productImageAlt } from "../lib/product-image-alt";
 import {
@@ -67,7 +68,7 @@ const qualityCards = [
 	},
 	{
 		title: "Versandinformationen",
-		body: "Informationen zu Versand und Lieferzeit werden vor Aktivierung des Bestellvorgangs veröffentlicht.",
+		body: "Liefergebiete, Versandkosten und Zahlungsweise im Überblick.",
 		href: "/versand-zahlung/",
 		icon: "package",
 	},
@@ -149,7 +150,9 @@ const faqs = [
 	},
 	{
 		q: "Kann ich derzeit eine Bestellung abschließen?",
-		a: "Der Bestellvorgang ist derzeit nicht verfügbar. Sortiment, Packgrößen und Preise können weiterhin eingesehen werden.",
+		a: ORDERS_ENABLED
+			? "Ja, wenn Sie für ein Unternehmen, ein Labor oder eine Einrichtung bestellen. Sortiment, Packgrößen und Preise stehen im Produktkatalog."
+			: ORDERS_CLOSED_TEXT,
 	},
 	{
 		q: "Wie erreiche ich den Support?",

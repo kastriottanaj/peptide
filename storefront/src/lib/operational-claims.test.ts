@@ -257,7 +257,22 @@ test("the homepage promises no delivery time", { skip }, () => {
 	const home = publicText("index.html");
 
 	assert.doesNotMatch(home, /Werktag/i);
-	assert.match(home, /Informationen zu Versand und Lieferzeit werden vor Aktivierung/);
+	assert.match(home, /Liefergebiete, Versandkosten und Zahlungsweise im Überblick/);
+});
+
+test("an open shop says nowhere that it is closed", { skip }, (t) => {
+	// The start page and the support page did until 2026-12-31, whichever way the
+	// switch was set. Needs a build with `PUBLIC_ORDERS_ENABLED=true`.
+	if (!publicText("kasse/index.html").includes("Zahlungspflichtig bestellen")) {
+		t.skip("ordering is closed in this build");
+		return;
+	}
+
+	const closed = /Bestellvorgang ist (derzeit|zurzeit) nicht verfügbar|vor Aktivierung des Bestellvorgangs/;
+	assert.deepEqual(
+		builtFiles().filter((file) => closed.test(publicText(file))),
+		[],
+	);
 });
 
 test("every surface that renders the orders-closed copy renders the neutral text", { skip }, (t) => {

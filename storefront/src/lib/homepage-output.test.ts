@@ -95,7 +95,7 @@ test("homepage contains no fabricated social proof or transactional control", ()
 	);
 	assert.doesNotMatch(
 		source,
-		/Jetzt bestellen|AddToCart|add_to_cart|href="\/kasse\/"|cart\.add|ORDERS_ENABLED/,
+		/Jetzt bestellen|AddToCart|add_to_cart|href="\/kasse\/"|cart\.add/,
 	);
 	assert.match(source, /Produkt ansehen/);
 	assert.doesNotMatch(source, /class="mobile-action"/);
