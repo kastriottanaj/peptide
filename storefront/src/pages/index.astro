@@ -940,9 +940,12 @@ const iconPaths: Record<string, string[]> = {
 			.spotlight {
 				min-width: 0;
 			}
+			/* "Forschungspeptide" is 8.7em wide and has to fit between the margins
+			   of .container: the section hides whatever sticks out. */
 			.hero h1 {
 				max-width: 15ch;
-				font-size: clamp(2.1rem, 11vw, 3.1rem);
+				font-size: clamp(1.75rem, (100vw - 3rem) / 8.9, 3.1rem);
+				overflow-wrap: break-word;
 			}
 			.hero__lead {
 				font-size: 0.98rem;
