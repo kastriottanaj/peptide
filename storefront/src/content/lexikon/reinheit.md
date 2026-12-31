@@ -11,7 +11,7 @@ relatedTerms: []
 
 **Reinheit** bezeichnet den Anteil der Zielsubstanz am Gesamtmaterial. Bei
 Peptiden wird sie üblicherweise als HPLC-Reinheit in Flächenprozent angegeben,
-etwa „>99 % (HPLC)".
+etwa „>99 % (HPLC)“.
 
 Davon zu unterscheiden ist der **Peptidgehalt**: der Massenanteil Peptid im
 gelieferten Pulver. Ein Lyophilisat enthält regelmäßig Restwasser und Salze aus

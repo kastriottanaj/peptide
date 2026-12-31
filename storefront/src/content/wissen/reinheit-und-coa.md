@@ -10,7 +10,7 @@ readingMinutes: 5
 relatedTerms: [coa, hplc, massenspektrometrie, reinheit]
 ---
 
-Eine Reinheitsangabe wie „>99 %" ist ohne zugehöriges Analysezertifikat nicht
+Eine Reinheitsangabe wie „>99 %“ ist ohne zugehöriges Analysezertifikat nicht
 überprüfbar. Das **Certificate of Analysis (COA)** dokumentiert, mit welchen
 Verfahren gemessen wurde und was dabei herauskam.
 
@@ -40,14 +40,14 @@ Zwei Einschränkungen sind wichtig:
 2. Wasser und Restsalze aus der Synthese werden so nicht erfasst. Der
    **Peptidgehalt** kann deshalb deutlich unter der HPLC-Reinheit liegen.
 
-Eine Angabe „>99 % (HPLC)" beschreibt also die chromatographische Reinheit, nicht
+Eine Angabe „>99 % (HPLC)“ beschreibt also die chromatographische Reinheit, nicht
 den Massenanteil Peptid im gelieferten Pulver.
 
 ## Massenspektrometrie: Identität
 
 Die MS-Analyse bestätigt, dass die gemessene Molekülmasse zur erwarteten Sequenz
-passt. Sie beantwortet die Frage „ist es die richtige Substanz?", während die
-HPLC die Frage „wie sauber ist sie?" beantwortet. Beide Angaben zusammen sind
+passt. Sie beantwortet die Frage „ist es die richtige Substanz?“, während die
+HPLC die Frage „wie sauber ist sie?“ beantwortet. Beide Angaben zusammen sind
 aussagekräftig, einzeln nur eingeschränkt.
 
 ## Praktische Prüfpunkte
