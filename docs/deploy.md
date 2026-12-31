@@ -298,7 +298,8 @@ It builds into `releases/<sha>`, runs migrations, repoints `current` and restart
 new release does not come up healthy the script puts the symlink back and
 restarts.
 
-Expected durations on a 2–4 vCPU box with a warm npm cache:
+Upper limits on a 2–4 vCPU box with a warm npm cache. On 2026-12-31 a small change
+took 2½ minutes in total and the update to Medusa 2.25 3½:
 
 | Step | Time |
 | ---- | ---- |
